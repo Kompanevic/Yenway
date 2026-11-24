@@ -6,7 +6,7 @@ export default function NewListingPage() {
   return (
     <main className="max-w-xl mx-auto px-6 py-16">
       <a href="/stock" className="text-white/40 text-sm hover:text-white/70 transition-colors">
-        ← В наличии
+        ← FAKE
       </a>
       <h1 className="font-display text-4xl font-bold mt-5 tracking-tight">Выложить свою вещь</h1>
       <p className="text-white/50 mt-3">

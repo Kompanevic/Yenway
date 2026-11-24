@@ -20,7 +20,7 @@ import { useTgUsername } from "@/lib/tg-webapp";
 import { REGIONS, REGION_LIST, type RegionKey } from "@/lib/regions";
 
 const PREORDER_DESCRIPTION = `Подробнее в личные сообщения к менеджеру @${MANAGER_TELEGRAM}`;
-// Своя вещь «в наличии» — по умолчанию просто ник менеджера.
+// Своя вещь «FAKE» — по умолчанию просто ник менеджера.
 const STOCK_DESCRIPTION = `@${MANAGER_TELEGRAM}`;
 // Курс по умолчанию: заданный в pricing.ts, иначе последний введённый вручную.
 const RATE_KEY = (c: Currency) => `yenway:rate:${c}`;

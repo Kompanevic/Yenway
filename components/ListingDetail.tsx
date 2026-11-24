@@ -7,12 +7,12 @@ import BuyButton from "./BuyButton";
 
 const COPY: Record<ListingKind, { back: string; unavailable: string; badge: string; action: string; note: string; meta: string }> = {
   stock: {
-    back: "← В наличии",
+    back: "← FAKE",
     badge: "Продано",
     unavailable: "Эта вещь уже продана — загляните в ленту, там есть другие.",
     action: "Хочу купить",
     note: "Покупка проходит через YenWay: мы проверим вещь и свяжемся с вами в Telegram.",
-    meta: "В наличии на YenWay."
+    meta: "FAKE на YenWay."
   },
   preorder: {
     back: "← Под заказ",

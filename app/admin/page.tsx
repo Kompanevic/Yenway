@@ -180,7 +180,7 @@ export default function AdminPage() {
             ["requests", "Заявки"],
             ["mercari", "Поиск Mercari"],
             ["cards", "Карточки"],
-            ["stock", "В наличии"],
+            ["stock", "FAKE"],
             ["preorder", "Под заказ"],
             ["bought", "Выкупленные"],
             ["legit", "Легит-чек"],

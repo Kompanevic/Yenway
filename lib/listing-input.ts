@@ -13,7 +13,7 @@ export type ParsedListing =
   | { ok: true; value: ListingInput; photos: ReviewPhoto[]; blobs: Blob[]; calc?: PreorderCalc }
   | { ok: false; error: string };
 
-// Пользователи выкладывают только «в наличии»; «под заказ» — только админ.
+// Пользователи выкладывают только «FAKE»; «под заказ» — только админ.
 export async function parseListingForm(form: FormData, own: boolean): Promise<ParsedListing> {
   const text = (k: string, max: number) => String(form.get(k) ?? "").trim().slice(0, max);
   const title = text("title", 120);
@@ -25,7 +25,7 @@ export async function parseListingForm(form: FormData, own: boolean): Promise<Pa
   // «Под заказ» и «Выкупленные» выкладывает только админ.
   const rawKind = text("kind", 10);
   const kind: ListingKind = own && (rawKind === "preorder" || rawKind === "bought") ? rawKind : "stock";
-  // Ссылку на товар хранит только админ (у «в наличии» — по желанию).
+  // Ссылку на товар хранит только админ (у «FAKE» — по желанию).
   const sourceUrl = own ? text("sourceUrl", 1000) : "";
   const weight = kind !== "stock" ? parseFloat(text("weightKg", 10).replace(",", ".")) : NaN;
   const weightKg = weight > 0 && weight <= 100 ? Math.round(weight * 100) / 100 : undefined;
@@ -51,7 +51,7 @@ export async function parseListingForm(form: FormData, own: boolean): Promise<Pa
   if (title.length < 2) return { ok: false, error: "Укажите название модели" };
   if (!size) return { ok: false, error: "Укажите размер" };
   if (!Number.isFinite(price) || price < 1) return { ok: false, error: "Укажите цену в рублях" };
-  // Свои вещи «в наличии» — без состояния.
+  // Свои вещи «FAKE» — без состояния.
   const noCondition = own && kind === "stock";
   if (!noCondition && !LISTING_CONDITIONS.includes(condition)) return { ok: false, error: "Выберите состояние" };
   if ((kind === "preorder" || sourceUrl) && !/^https?:\/\/\S+$/.test(sourceUrl)) {
@@ -116,7 +116,7 @@ export function parseListingEdit(body: unknown): { ok: true; value: ListingEdit 
   }
   const condition = str("condition", 40);
   if (condition !== undefined) {
-    // Пусто — без состояния (свои вещи «в наличии»).
+    // Пусто — без состояния (свои вещи «FAKE»).
     if (condition && !LISTING_CONDITIONS.includes(condition)) return { ok: false, error: "Выберите состояние" };
     out.condition = condition;
   }
@@ -135,7 +135,7 @@ export function parseListingEdit(body: unknown): { ok: true; value: ListingEdit 
 export function listingPost(l: ListingInput): string {
   const desc = l.description.length > 500 ? l.description.slice(0, 500) + "…" : l.description;
   const line = (text: string) => `<b>✦ ${text}</b>`;
-  // «В наличии»: название, размеры, цена и в конце описание (ник менеджера) — всё жирным.
+  // «FAKE»: название, размеры, цена и в конце описание (ник менеджера) — всё жирным.
   if (kindOf(l) === "stock") {
     return [
       line(escapeHtml(l.title)),
@@ -238,7 +238,7 @@ async function sendToChannel(
   return Array.from(new Set(errors)).join("; ") || "нет ни одного токена бота";
 }
 
-// Канал по разделу: «под заказ» — основной, «в наличии» — отдельный (если задан).
+// Канал по разделу: «под заказ» — основной, «FAKE» — отдельный (если задан).
 function channelFor(listing: Listing): string | null {
   return kindOf(listing) === "stock" ? STOCK_CHANNEL_ID : CHANNEL_ID;
 }
@@ -303,7 +303,7 @@ export async function notifySellerListing(listing: Listing, blobs: Blob[], origi
 
 
 // Пост — первое фото с кнопкой-ссылкой (у альбомов в Telegram кнопок не бывает,
-// остальные фото — на странице вещи). «В наличии» — в бота объявлений, ник продавца отдельным сообщением,
+// остальные фото — на странице вещи). «FAKE» — в бота объявлений, ник продавца отдельным сообщением,
 // чтобы при пересылке в канал он туда не попал. «Под заказ» — в бота
 // карточек: пост + отдельным сообщением расчёт под ключ и ссылка на товар.
 export async function notifyListing(
@@ -316,8 +316,8 @@ export async function notifyListing(
   if (listing.kind === "bought") return true;
   const preorder = listing.kind === "preorder";
   const bot = preorder && ITEM_BOT.token ? ITEM_BOT : LISTING_BOT;
-  // В канал — свои вещи: «под заказ» в основной, «в наличии» в отдельный.
-  // Вещи «в наличии» от пользователей уходят туда после модерации.
+  // В канал — свои вещи: «под заказ» в основной, «FAKE» в отдельный.
+  // Вещи «FAKE» от пользователей уходят туда после модерации.
   const channelError = listing.own ? await postToChannel(listing, blobs[0], origin) : null;
   const sent = await sendTelegramPhoto(blobs[0], "photo.jpg", listingPost(listing), bot, postButton(listing, origin));
   if (!sent) return false;
@@ -328,7 +328,7 @@ export async function notifyListing(
   if (channelError) {
     const envName = preorder ? "TELEGRAM_CHANNEL_ID" : "TELEGRAM_STOCK_CHANNEL_ID";
     await sendTelegramMessage(
-      `⚠️ В канал ${escapeHtml(channelFor(listing) ?? "«в наличии»")} не опубликовано: ${escapeHtml(channelError)}\n\n` +
+      `⚠️ В канал ${escapeHtml(channelFor(listing) ?? "«FAKE»")} не опубликовано: ${escapeHtml(channelError)}\n\n` +
         `«chat not found» — неверный канал (задайте ${envName}); ` +
         `«not enough rights» / «not a member» — бот не админ канала с правом публикации.`,
       bot,
@@ -337,7 +337,7 @@ export async function notifyListing(
   }
   if (!listing.own) {
     await sendTelegramMessage(
-      `Продавец: @${listing.seller}\nОбъявление на модерации — опубликовать можно в /admin → «В наличии».`,
+      `Продавец: @${listing.seller}\nОбъявление на модерации — опубликовать можно в /admin → «FAKE».`,
       bot,
       true
     );
@@ -345,7 +345,7 @@ export async function notifyListing(
   return true;
 }
 
-// Админ подтвердил вещь продавца или «в наличии» от пользователя — публикуем пост в канал (один раз).
+// Админ подтвердил вещь продавца или «FAKE» от пользователя — публикуем пост в канал (один раз).
 export async function publishSellerListing(listing: Listing, origin: string): Promise<string | null> {
   const photo = await getListingPhoto(listing.id, 0);
   if (!photo) return "нет фото";

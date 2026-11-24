@@ -7,7 +7,7 @@ import { getListings, kindOf, LISTING_PATH, type ListingKind } from "@/lib/listi
 
 const COPY: Record<ListingKind, { title: string; text: string; empty: string }> = {
   stock: {
-    title: "В наличии",
+    title: "FAKE",
     text: "Вещи, которые можно забрать сразу. Покупка проходит через YenWay — мы проверяем каждую сделку.",
     empty: "Пока пусто — выложите первую вещь!"
   },

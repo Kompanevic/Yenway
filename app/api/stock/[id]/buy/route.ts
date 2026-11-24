@@ -31,7 +31,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
         ? `🛍 <b>Хочу такую же — Выкупленные</b>`
         : preorder
           ? `🛍 <b>Хочу заказать — Под заказ</b>`
-          : `🛍 <b>Хочу купить — В наличии</b>`,
+          : `🛍 <b>Хочу купить — FAKE</b>`,
       ``,
       `Вещь: ${escapeHtml(listing.title)} • ${escapeHtml(listing.size)}`,
       `Цена: ${listing.price.toLocaleString("ru-RU")} ₽`,
