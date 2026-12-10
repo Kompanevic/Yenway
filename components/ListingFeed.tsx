@@ -90,7 +90,6 @@ export default async function ListingFeed({ kind }: { kind: ListingKind }) {
         basePath={LISTING_PATH[kind]}
         emptyText={copy.empty}
         {...(kind === "bought" ? { badge: "Выкуплено", pricePrefix: "за " } : {})}
-        {...(kind === "preorder" ? { cardBorder: "border-emerald-400/50 group-hover:border-emerald-300/80" } : {})}
       />
     </main>
   );
