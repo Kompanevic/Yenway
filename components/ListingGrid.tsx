@@ -103,7 +103,8 @@ export default function ListingGrid({
   basePath,
   emptyText,
   badge,
-  pricePrefix = ""
+  pricePrefix = "",
+  cardBorder = "border-line group-hover:border-white/30"
 }: {
   items: GridItem[];
   basePath: string;
@@ -111,6 +112,8 @@ export default function ListingGrid({
   // Метка на каждой карточке (например, «Выкуплено») и подпись перед ценой.
   badge?: string;
   pricePrefix?: string;
+  // Цвет тонкой обводки карточек раздела (классы Tailwind).
+  cardBorder?: string;
 }) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<string | null>(null);
@@ -322,7 +325,7 @@ export default function ListingGrid({
           {shown.map((l, i) => (
             <Reveal key={l.id} index={i}>
             <Link href={`${basePath}/${l.id}`} className="group block">
-              <TiltCard className="relative aspect-square rounded-2xl overflow-hidden border border-line bg-panel transition-[border-color,box-shadow] duration-300 group-hover:border-white/30 group-hover:shadow-[0_12px_40px_-12px_rgba(255,255,255,0.18)]">
+              <TiltCard className={`relative aspect-square rounded-2xl overflow-hidden border ${cardBorder} bg-panel transition-[border-color,box-shadow] duration-300 group-hover:shadow-[0_12px_40px_-12px_rgba(255,255,255,0.18)]`}>
                 {l.isNew && !badge && (
                   <span className="new-badge absolute bottom-2.5 left-2.5 z-10 rounded-full bg-accent text-ink px-2.5 py-0.5 font-display text-[10px] sm:text-xs font-bold">
                     Новинка
