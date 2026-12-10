@@ -17,6 +17,11 @@ interface TgWebApp {
   BackButton: { show(): void; hide(): void; onClick(cb: () => void): void; offClick(cb: () => void): void };
   openTelegramLink(url: string): void;
   openLink(url: string): void;
+  HapticFeedback?: {
+    impactOccurred(style: "light" | "medium" | "heavy" | "rigid" | "soft"): void;
+    notificationOccurred(type: "error" | "success" | "warning"): void;
+    selectionChanged(): void;
+  };
 }
 
 export const TG_READY_EVENT = "tg-webapp-ready";
@@ -39,6 +44,19 @@ export function useTgUsername(set: Dispatch<SetStateAction<string>>) {
     window.addEventListener(TG_READY_EVENT, apply);
     return () => window.removeEventListener(TG_READY_EVENT, apply);
   }, [set]);
+}
+
+// Лёгкая вибрация в мини-аппе (на сайте ничего не делает).
+export function haptic(kind: "tap" | "select" | "success" = "tap") {
+  try {
+    const h = tgWebApp()?.HapticFeedback;
+    if (!h) return;
+    if (kind === "select") h.selectionChanged();
+    else if (kind === "success") h.notificationOccurred("success");
+    else h.impactOccurred("light");
+  } catch {
+    // старый клиент Telegram
+  }
 }
 
 // Заголовок с подписанными данными Telegram — сервер по нему узнаёт пользователя.

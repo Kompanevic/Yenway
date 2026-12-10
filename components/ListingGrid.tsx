@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { compareSizes, isOneSize, LISTING_CATEGORIES, LISTING_CONDITIONS, sizeKey } from "@/lib/listing-constants";
 import Flag from "./Flag";
@@ -20,6 +20,37 @@ export interface GridItem {
   condition?: string;
   views?: number;
   likes?: number;
+  // Выложена за последние дни — бейдж «Новинка».
+  isNew?: boolean;
+}
+
+// Карточка чуть наклоняется за курсором, по фото проходит блик (только мышь;
+// на телефоне и при «уменьшить движение» — обычная карточка).
+function TiltCard({ children, className }: { children: React.ReactNode; className: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  function move(e: React.PointerEvent) {
+    const el = ref.current;
+    if (!el || e.pointerType !== "mouse" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const r = el.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width;
+    const y = (e.clientY - r.top) / r.height;
+    el.style.setProperty("--rx", `${(0.5 - y) * 7}deg`);
+    el.style.setProperty("--ry", `${(x - 0.5) * 9}deg`);
+    el.style.setProperty("--sx", `${x * 100}%`);
+    el.style.setProperty("--sy", `${y * 100}%`);
+  }
+  function leave() {
+    const el = ref.current;
+    if (!el) return;
+    el.style.setProperty("--rx", "0deg");
+    el.style.setProperty("--ry", "0deg");
+  }
+  return (
+    <div ref={ref} onPointerMove={move} onPointerLeave={leave} className={`tilt-card ${className}`}>
+      {children}
+      <span aria-hidden className="tilt-shine" />
+    </div>
+  );
 }
 
 function Chips({ label, options, value, onChange, allLabel = "Все" }: { label?: string; options: string[]; value: string | null; onChange: (v: string | null) => void; allLabel?: string }) {
@@ -291,7 +322,12 @@ export default function ListingGrid({
           {shown.map((l, i) => (
             <Reveal key={l.id} index={i}>
             <Link href={`${basePath}/${l.id}`} className="group block">
-              <div className="relative aspect-square rounded-2xl overflow-hidden border border-line bg-panel transition-[border-color,box-shadow] duration-300 group-hover:border-white/30 group-hover:shadow-[0_12px_40px_-12px_rgba(255,255,255,0.18)]">
+              <TiltCard className="relative aspect-square rounded-2xl overflow-hidden border border-line bg-panel transition-[border-color,box-shadow] duration-300 group-hover:border-white/30 group-hover:shadow-[0_12px_40px_-12px_rgba(255,255,255,0.18)]">
+                {l.isNew && !badge && (
+                  <span className="new-badge absolute bottom-2.5 left-2.5 z-10 rounded-full bg-accent text-ink px-2.5 py-0.5 font-display text-[10px] sm:text-xs font-bold">
+                    Новинка
+                  </span>
+                )}
                 {badge && (
                   <span className="absolute top-2.5 right-2.5 z-10 rounded-full bg-emerald-400 text-ink px-2.5 py-0.5 font-display text-[10px] sm:text-xs font-bold">
                     ✓ {badge}
@@ -301,7 +337,7 @@ export default function ListingGrid({
                   <Flag region={l.region} className="absolute top-2.5 left-2.5 z-10 w-7 h-[18.67px] rounded-[3px] shadow-md ring-1 ring-black/20" />
                 )}
                 <CardPhoto item={l} />
-              </div>
+              </TiltCard>
               <div className="mt-2.5 font-display text-sm leading-snug line-clamp-2 break-words">
                 {l.title}
                 <span className="inline-block w-1.5 h-1.5 rounded-full bg-white mx-2 align-middle" />

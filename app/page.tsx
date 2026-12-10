@@ -42,6 +42,22 @@ const Words = ({ text }: { text: string }) => (
   </>
 );
 
+// Бегущая строка: бренды, которые чаще всего заказывают.
+const BRANDS = [
+  "Rick Owens",
+  "Yohji Yamamoto",
+  "Comme des Garçons",
+  "Undercover",
+  "Julius",
+  "Number (N)ine",
+  "Maison Margiela",
+  "Raf Simons",
+  "Issey Miyake",
+  "Kapital",
+  "Chrome Hearts",
+  "Visvim"
+];
+
 const stagger = {
   hidden: {},
   show: { transition: { staggerChildren: 0.12 } }
@@ -149,7 +165,7 @@ export default function Home() {
         <div className="flex whitespace-nowrap animate-marquee font-display text-sm tracking-[0.3em] text-white/30 uppercase">
           {Array.from({ length: 2 }).map((_, i) => (
             <span key={i} className="flex items-center gap-8 pr-8">
-              {["Fashion", "Sneakers", "Accessories", "Japan", "Europe", "USA", "China", "Korea"].map(
+              {BRANDS.map(
                 (w) => (
                   <span key={w} className="flex items-center gap-8">
                     {w}

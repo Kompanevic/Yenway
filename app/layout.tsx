@@ -6,6 +6,7 @@ import SiteHeader from "@/components/SiteHeader";
 import TelegramMiniApp from "@/components/TelegramMiniApp";
 import MiniAppTabBar from "@/components/MiniAppTabBar";
 import CookieConsent from "@/components/CookieConsent";
+import MiniAppSplash from "@/components/MiniAppSplash";
 import { SITE_URL } from "@/lib/site";
 
 const title = "YenWay — заказ вещей из Японии, Европы, США, Китая и Кореи";
@@ -23,6 +24,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="ru">
       <body className="bg-ink text-white antialiased">
+        <MiniAppSplash />
         <TelegramMiniApp />
         <TopLoader />
         <SiteHeader />

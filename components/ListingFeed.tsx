@@ -5,6 +5,9 @@ import { guessCategory } from "@/lib/listing-constants";
 import { getStats } from "@/lib/listing-stats";
 import { getListings, kindOf, LISTING_PATH, type ListingKind } from "@/lib/listings-store";
 
+// Бейдж «Новинка» — вещи, выложенные за последние 3 дня.
+const NEW_FOR_MS = 3 * 24 * 3600 * 1000;
+
 const COPY: Record<ListingKind, { title: string; text: string; empty: string }> = {
   stock: {
     title: "FAKE",
@@ -69,7 +72,7 @@ export default async function ListingFeed({ kind }: { kind: ListingKind }) {
 
       {/* В клиент уходят только поля карточки — без ссылки на товар и прочего. */}
       <ListingGrid
-        items={items.map(({ id, title, size, price, photoCount, region, sourceUrl, category, condition }) => ({
+        items={items.map(({ id, title, size, price, photoCount, region, sourceUrl, category, condition, createdAt }) => ({
           id,
           title,
           size,
@@ -78,6 +81,7 @@ export default async function ListingFeed({ kind }: { kind: ListingKind }) {
           // Тип не отмечен — определяем по названию, чтобы вещь находилась в фильтрах.
           ...((category ?? guessCategory(title)) ? { category: category ?? guessCategory(title) } : {}),
           condition,
+          ...(kind !== "bought" && Date.now() - Date.parse(createdAt) < NEW_FOR_MS ? { isNew: true } : {}),
           views: stats[id]?.views ?? 0,
           likes: stats[id]?.likes ?? 0,
           // Флажок страны — «под заказ» и «выкупленные»; сама ссылка в клиент не уходит.

@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import FadeImg from "./FadeImg";
+import { haptic } from "@/lib/tg-webapp";
 
 export default function ListingGallery({ id, count, title }: { id: string; count: number; title: string }) {
   const [active, setActive] = useState(0);
@@ -12,6 +13,8 @@ export default function ListingGallery({ id, count, title }: { id: string; count
   const [dir, setDir] = useState(0);
   // Портал — только на клиенте после гидрации.
   const [mounted, setMounted] = useState(false);
+  // После свайпа браузер ещё присылает «клик» — его не считаем открытием на весь экран.
+  const dragged = useRef(false);
   useEffect(() => setMounted(true), []);
   const src = (n: number) => `/api/stock-photo/${id}/${n}`;
 
@@ -19,6 +22,7 @@ export default function ListingGallery({ id, count, title }: { id: string; count
     (step: number) => {
       setDir(step);
       setActive((a) => (a + step + count) % count);
+      haptic("select");
     },
     [count]
   );
@@ -45,12 +49,52 @@ export default function ListingGallery({ id, count, title }: { id: string; count
     <div>
       <div
         className="group relative aspect-square rounded-3xl overflow-hidden border border-line bg-panel cursor-zoom-in"
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          if (dragged.current) {
+            dragged.current = false;
+            return;
+          }
+          setOpen(true);
+        }}
       >
-        {/* При наведении фото чуть плавно увеличивается */}
-        <div className="absolute inset-0 transition-transform duration-700 ease-out group-hover:scale-[1.04]">
-          <FadeImg key={active} src={src(active)} alt={title} className="w-full h-full object-cover" />
-        </div>
+        {/* При наведении фото чуть плавно увеличивается; на телефоне — листается свайпом */}
+        <AnimatePresence initial={false} mode="popLayout" custom={dir}>
+          <motion.div
+            key={active}
+            custom={dir}
+            variants={{
+              enter: (d: number) => ({ opacity: 0, x: d * 40 }),
+              center: { opacity: 1, x: 0 },
+              exit: (d: number) => ({ opacity: 0, x: d * -40 })
+            }}
+            initial="enter"
+            animate="center"
+            exit="exit"
+            transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+            drag={count > 1 ? "x" : false}
+            dragConstraints={{ left: 0, right: 0 }}
+            dragElastic={0.35}
+            onDragStart={() => {
+              dragged.current = true;
+            }}
+            onDragEnd={(_, info) => {
+              if (info.offset.x < -50) go(1);
+              else if (info.offset.x > 50) go(-1);
+            }}
+            className="absolute inset-0 touch-pan-y"
+          >
+            <div className="absolute inset-0 transition-transform duration-700 ease-out group-hover:scale-[1.04]">
+              <FadeImg src={src(active)} alt={title} draggable={false} className="w-full h-full object-cover select-none" />
+            </div>
+          </motion.div>
+        </AnimatePresence>
+        {count > 1 && (
+          <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5">
+            {Array.from({ length: count }, (_, n) => (
+              <span key={n} className={`h-1.5 rounded-full bg-white transition-all duration-300 ${n === active ? "w-5 opacity-100" : "w-1.5 opacity-40"}`} />
+            ))}
+          </div>
+        )}
         <span className="pointer-events-none absolute bottom-3 right-3 rounded-full bg-black/50 backdrop-blur px-3 py-1.5 text-xs text-white/80">
           ⤢ На весь экран
         </span>

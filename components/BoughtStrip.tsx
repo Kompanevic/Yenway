@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { animate, useInView, useReducedMotion } from "framer-motion";
 import Link from "next/link";
 import Flag from "./Flag";
 import type { RegionKey } from "@/lib/regions";
@@ -15,10 +16,14 @@ interface BoughtItem {
 // на наведении замирает. Заметно, но не мешает. Пустая — не показывается.
 export default function BoughtStrip() {
   const [items, setItems] = useState<BoughtItem[]>([]);
+  const [total, setTotal] = useState(0);
   useEffect(() => {
     fetch("/api/bought")
       .then((res) => res.json())
-      .then((data) => setItems(data.items ?? []))
+      .then((data) => {
+        setItems(data.items ?? []);
+        setTotal(data.total ?? 0);
+      })
       .catch(() => {});
   }, []);
 
@@ -31,7 +36,9 @@ export default function BoughtStrip() {
     <section className="pt-14 sm:pt-16">
       <div className="max-w-7xl mx-auto px-6 flex items-end justify-between gap-4">
         <div>
-          <div className="font-display text-xs uppercase tracking-[0.3em] text-emerald-300">✓ Уже выкупили</div>
+          <div className="font-display text-xs uppercase tracking-[0.3em] text-emerald-300">
+            ✓ Уже выкупили{total > 0 && <> — <CountUp to={total} /></>}
+          </div>
           <h2 className="font-display text-lg sm:text-2xl font-bold mt-2">Вещи, которые мы привезли клиентам</h2>
         </div>
         <Link href="/bought" className="shrink-0 font-display text-sm font-semibold text-white/70 hover:text-white transition-colors">
@@ -70,5 +77,24 @@ export default function BoughtStrip() {
         </div>
       </div>
     </section>
+  );
+}
+
+// Число «набегает» от нуля, когда блок появляется на экране.
+function CountUp({ to }: { to: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const inView = useInView(ref, { once: true, margin: "-40px" });
+  const reduce = useReducedMotion();
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (!inView) return;
+    if (reduce) return setN(to);
+    const c = animate(0, to, { duration: 1.6, ease: [0.16, 1, 0.3, 1], onUpdate: (v) => setN(Math.round(v)) });
+    return () => c.stop();
+  }, [inView, to, reduce]);
+  return (
+    <span ref={ref} className="tabular-nums text-white">
+      {n}
+    </span>
   );
 }
