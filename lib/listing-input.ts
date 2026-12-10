@@ -135,6 +135,8 @@ export function parseListingEdit(body: unknown): { ok: true; value: ListingEdit 
 export function listingPost(l: ListingInput): string {
   const desc = l.description.length > 500 ? l.description.slice(0, 500) + "…" : l.description;
   const line = (text: string) => `<b>✦ ${text}</b>`;
+  // Цена — цитатой (в Telegram — блок с полоской слева), жирным.
+  const price = `<blockquote><b>Цена: ${l.price.toLocaleString("ru-RU")} ₽</b></blockquote>`;
   // «FAKE»: название, размеры, цена и в конце описание (ник менеджера) — всё жирным.
   if (kindOf(l) === "stock") {
     return [
@@ -143,7 +145,7 @@ export function listingPost(l: ListingInput): string {
       line(`Размеры: ${escapeHtml(l.size)}`),
       ``,
       ``,
-      line(`Цена: ${l.price.toLocaleString("ru-RU")} ₽`),
+      price,
       ...(desc ? [``, `<b>${escapeHtml(desc)}</b>`] : [])
     ]
       .filter((x) => x !== null)
@@ -157,7 +159,7 @@ export function listingPost(l: ListingInput): string {
     desc ? line(escapeHtml(desc)) : null,
     ``,
     ``,
-    line(`Цена: ${l.price.toLocaleString("ru-RU")} ₽`)
+    price
   ]
     .filter((x) => x !== null)
     .join("\n");
