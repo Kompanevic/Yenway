@@ -42,7 +42,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   try {
     const before = await getListing(params.id);
     const listing = await setListingStatus(params.id, status);
-    // Подтвердили вещь продавца или «FAKE» от пользователя — теперь и в канал.
+    // Подтвердили вещь продавца или «Сток» от пользователя — теперь и в канал.
     if (status === "published" && before?.status === "pending" && (listing.sellerTgId || kindOf(listing) === "stock") && !listing.channelPosted) {
       const channelError = await publishSellerListing(listing, SITE_URL);
       if (channelError) return NextResponse.json({ ok: true, warning: `На сайте опубликовано, в канал — нет: ${channelError}` });

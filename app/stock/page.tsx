@@ -3,8 +3,8 @@ import ListingFeed from "@/components/ListingFeed";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "FAKE — YenWay",
-  description: "Оригинальные вещи FAKE: покупка через YenWay с проверкой."
+  title: "Сток — YenWay",
+  description: "Оригинальные вещи из стока: покупка через YenWay с проверкой."
 };
 
 export default function StockPage() {

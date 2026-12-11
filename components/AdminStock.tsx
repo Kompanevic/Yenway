@@ -11,7 +11,7 @@ const btnMain = `${btn} btn-fx bg-accent text-ink font-semibold hover:bg-accent2
 const btnGhost = `${btn} border border-line hover:border-red-400 hover:text-red-400`;
 
 const HEADINGS: Record<ListingKind, { title: string; note: string }> = {
-  stock: { title: "Выложить вещь FAKE", note: "Публикуется сразу: пост уходит в канал «FAKE» и в бота объявлений." },
+  stock: { title: "Выложить вещь в сток", note: "Публикуется сразу: пост уходит в канал «Сток» и в бота объявлений." },
   preorder: { title: "Выложить вещь под заказ", note: "Публикуется сразу, пост уходит в канал и в бота карточек." },
   bought: { title: "Добавить выкупленную вещь", note: "Появится в разделе «Выкупленные» на сайте. В боты и канал не отправляется." }
 };
@@ -212,11 +212,15 @@ export default function AdminStock({ kind }: { kind: ListingKind }) {
                           {l.payout === "due" ? " · к выплате" : l.payout === "paid" ? " · выплачено" : ""}
                         </div>
                       )}
-                      {l.sourceUrl && (
-                        <a href={l.sourceUrl} target="_blank" rel="noopener noreferrer" className="block truncate text-xs text-white/40 underline underline-offset-2 hover:text-white/70">
-                          {l.sourceUrl}
-                        </a>
-                      )}
+                      {l.sourceUrl &&
+                        (/^https?:\/\/\S+$/.test(l.sourceUrl) ? (
+                          <a href={l.sourceUrl} target="_blank" rel="noopener noreferrer" className="block truncate text-xs text-white/40 underline underline-offset-2 hover:text-white/70">
+                            {l.sourceUrl}
+                          </a>
+                        ) : (
+                          // Заметка вместо ссылки (раздел «Сток»).
+                          <div className="truncate text-xs text-white/40">📝 {l.sourceUrl}</div>
+                        ))}
                     </div>
                     <div className="flex flex-wrap sm:justify-end gap-2 w-full sm:w-auto sm:shrink-0">
                       {l.status === "pending" && (

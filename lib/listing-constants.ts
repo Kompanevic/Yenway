@@ -31,7 +31,7 @@ export const LISTING_CATEGORIES = [
 
 export type ListingKind = "stock" | "preorder" | "bought";
 export const LISTING_PATH: Record<ListingKind, string> = { stock: "/stock", preorder: "/preorder", bought: "/bought" };
-// Старые объявления без поля kind — «FAKE».
+// Старые объявления без поля kind — «Сток».
 export const kindOf = (l: { kind?: ListingKind }): ListingKind => l.kind ?? "stock";
 
 // Подсказка типа по названию (англ., рус., яп. с Mercari). Порядок важен:

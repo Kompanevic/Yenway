@@ -20,7 +20,7 @@ import { useTgUsername } from "@/lib/tg-webapp";
 import { REGIONS, REGION_LIST, type RegionKey } from "@/lib/regions";
 
 const PREORDER_DESCRIPTION = `Подробнее в личные сообщения к менеджеру @${MANAGER_TELEGRAM}`;
-// Своя вещь «FAKE» — по умолчанию просто ник менеджера.
+// Своя вещь «Сток» — по умолчанию просто ник менеджера.
 const STOCK_DESCRIPTION = `@${MANAGER_TELEGRAM}`;
 // Курс по умолчанию: заданный в pricing.ts, иначе последний введённый вручную.
 const RATE_KEY = (c: Currency) => `yenway:rate:${c}`;
@@ -239,12 +239,13 @@ export default function ListingForm({
       {(kind !== "stock" || own) && (
         <div>
           <label className={label}>
-            Ссылка на товар <span className="normal-case tracking-normal text-white/30">(видите только вы)</span>
+            {kind === "stock" ? "Ссылка или заметка" : "Ссылка на товар"} <span className="normal-case tracking-normal text-white/30">(видите только вы)</span>
           </label>
           <div className="flex gap-2">
             <input
               required={kind === "preorder"}
-              type="url"
+              // В «Сток» можно вписать что угодно — не только ссылку.
+              type={kind === "stock" ? "text" : "url"}
               value={sourceUrl}
               onChange={(e) => setSourceUrl(e.target.value)}
               onPaste={(e) => {

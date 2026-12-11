@@ -10,7 +10,7 @@ const NEW_FOR_MS = 3 * 24 * 3600 * 1000;
 
 const COPY: Record<ListingKind, { title: string; text: string; empty: string }> = {
   stock: {
-    title: "FAKE",
+    title: "Сток",
     text: "Вещи, которые можно забрать сразу. Покупка проходит через YenWay — мы проверяем каждую сделку.",
     empty: "Пока пусто — выложите первую вещь!"
   },

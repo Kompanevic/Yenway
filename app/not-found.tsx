@@ -12,7 +12,7 @@ export default function NotFound() {
           На главную
         </Link>
         <Link href="/stock" className="font-display rounded-full border border-line px-6 py-3 hover:border-white/40 transition-colors">
-          FAKE
+          Сток
         </Link>
       </div>
     </main>

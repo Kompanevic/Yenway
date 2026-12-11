@@ -96,7 +96,7 @@ export async function sendPhotoResult(
   }
 }
 
-// Отдельный бот для объявлений «FAKE»: присылает готовый пост для канала.
+// Отдельный бот для объявлений «Сток»: присылает готовый пост для канала.
 export const LISTING_BOT: BotConfig = {
   token: process.env.LISTING_BOT_TOKEN,
   chatId: process.env.LISTING_CHAT_ID ?? process.env.TELEGRAM_CHAT_ID
@@ -114,7 +114,7 @@ function channelChat(raw: string | undefined): string | null {
 }
 
 export const CHANNEL_ID = channelChat(process.env.TELEGRAM_CHANNEL_ID) ?? "@yenwayjapan";
-// Отдельный канал для вещей «FAKE». Не задан — в канал они не уходят.
+// Отдельный канал для вещей «Сток». Не задан — в канал они не уходят.
 export const STOCK_CHANNEL_ID = channelChat(process.env.TELEGRAM_STOCK_CHANNEL_ID);
 export const CHANNEL_TOKENS = Array.from(
   new Set([process.env.LISTING_BOT_TOKEN, process.env.ITEM_BOT_TOKEN, process.env.TELEGRAM_BOT_TOKEN])

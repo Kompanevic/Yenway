@@ -12,7 +12,7 @@ import Flag from "./Flag";
 const TELEGRAM = "https://t.me/yenwayjapan";
 
 // cta — главная кнопка (выделена); match — какие разделы подсвечивают пункт;
-// external — ссылка наружу. «Смотреть вещи» ведёт в «Под заказ», а «FAKE»
+// external — ссылка наружу. «Смотреть вещи» ведёт в «Под заказ», а «Сток»
 // и «Выкупленные» — через переключатель на той же странице.
 const NAV: { href: string; label: string; cta?: boolean; match?: string[]; external?: boolean }[] = [
   { href: "/order", label: "Рассчитать", cta: true },
