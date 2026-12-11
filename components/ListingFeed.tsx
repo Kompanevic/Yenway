@@ -35,8 +35,9 @@ export default async function ListingFeed({ kind }: { kind: ListingKind }) {
   if (kind === "bought") items.sort((a, b) => boughtDate(b).localeCompare(boughtDate(a)));
   const copy = COPY[kind];
 
+  // На широком экране (или при уменьшенном масштабе) лента расширяется — больше вещей в строке.
   return (
-    <main className="max-w-6xl mx-auto px-6 py-16">
+    <main className="max-w-6xl min-[1600px]:max-w-[94vw] mx-auto px-6 py-16">
       <a href="/" className="tg-hide block w-fit text-white/40 text-sm hover:text-white/70 transition-colors">
         ← на главную
       </a>

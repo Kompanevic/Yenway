@@ -321,7 +321,7 @@ export default function ListingGrid({
       {shown.length === 0 ? (
         <p className="mt-10 text-white/50">{query.trim() ? `Ничего не нашлось по запросу «${query.trim()}».` : "По этим фильтрам ничего нет."}</p>
       ) : (
-        <div className="mt-8 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
+        <div className="mt-8 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 min-[1600px]:grid-cols-5 min-[1900px]:grid-cols-6 min-[2300px]:grid-cols-7 min-[2700px]:grid-cols-8 min-[3200px]:grid-cols-9 min-[3700px]:grid-cols-10 gap-4 sm:gap-5">
           {shown.map((l, i) => (
             <Reveal key={l.id} index={i}>
             <Link href={`${basePath}/${l.id}`} className="group block">
