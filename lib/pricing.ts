@@ -20,7 +20,7 @@ export function deliveryRateLabel(region: RegionKey): string | null {
     return `${Math.min(...r)}–${Math.max(...r)} ₽/кг`;
   }
   const rate = DELIVERY_PER_KG_RUB[region];
-  if (rate != null && region === "japan") return `${rate} ₽/кг, экспресс ${JAPAN_EXPRESS_PER_KG_RUB} ₽/кг`;
+  if (rate != null && region === "japan") return `${rate} ₽/кг, экспресс ${JAPAN_EXPRESS_PER_KG_RUB}+ ₽/кг`;
   return rate != null ? `${rate} ₽/кг` : null;
 }
 
@@ -112,7 +112,7 @@ export const SERVICE_FEE_RUB: Record<RegionKey, number | null> = {
 
 // Доставка — фиксированная ставка за кг (Япония, Корея)
 export const DELIVERY_PER_KG_RUB: Partial<Record<RegionKey, number>> = {
-  japan: 1700,
+  japan: 1850,
   korea: 1500
 };
 
