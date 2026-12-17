@@ -112,12 +112,12 @@ export const SERVICE_FEE_RUB: Record<RegionKey, number | null> = {
 
 // Доставка — фиксированная ставка за кг (Япония, Корея)
 export const DELIVERY_PER_KG_RUB: Partial<Record<RegionKey, number>> = {
-  japan: 1850,
+  japan: 2300,
   korea: 1500
 };
 
 // Япония: экспресс-доставка (только в тарифах, в расчёт не входит).
-export const JAPAN_EXPRESS_PER_KG_RUB = 3000;
+export const JAPAN_EXPRESS_PER_KG_RUB = 4000;
 
 export const DELIVERY_DAYS: Partial<Record<RegionKey, string>> = {
   japan: "25–30 дней, со склада",
