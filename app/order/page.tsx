@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import CurrencyCloud from "@/components/CurrencyCloud";
 import OrderForm from "@/components/OrderForm";
 import { REGION_LIST } from "@/lib/regions";
 import Flag from "@/components/Flag";
@@ -11,15 +12,15 @@ import {
   isManualRegion
 } from "@/lib/pricing";
 
-
 export default function OrderPage() {
   return (
     <main>
-      <div className="max-w-2xl mx-auto px-6 pt-12">
+      <div className="max-w-6xl mx-auto px-6 pt-12 grid lg:grid-cols-[1.15fr,1fr] items-center gap-6 lg:gap-12">
+      <div>
         <a href="/" className="text-white/40 text-sm hover:text-white/70 transition-colors">
           ← на главную
         </a>
-        <h1 className="font-display text-4xl sm:text-5xl font-bold mt-5 tracking-tight">
+        <h1 className="font-display text-4xl sm:text-6xl font-bold mt-5 tracking-tight leading-[1.05]">
           Рассчитать стоимость
         </h1>
         <p className="text-white/50 mt-3 text-lg">
@@ -56,28 +57,10 @@ export default function OrderPage() {
           </span>
         </Link>
       </div>
-
-      <div className="relative w-full h-[30vh] min-h-[200px] max-h-[340px] mt-14 overflow-hidden bg-ink">
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              "linear-gradient(120deg, rgb(var(--panel)) 0%, rgb(var(--glow)) 35%, rgb(var(--line)) 50%, rgb(var(--glow)) 65%, rgb(var(--panel)) 100%)"
-          }}
-        />
-        <div
-          className="absolute inset-y-0 left-1/3 w-1/3 blur-3xl"
-          style={{ background: "linear-gradient(to right, transparent, rgb(var(--fg) / 0.08), transparent)" }}
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-ink/40 via-transparent to-ink/40" />
-        <div className="absolute inset-0 flex items-center justify-center">
-          <span className="font-display text-xs sm:text-sm tracking-[0.4em] uppercase text-white/80 bg-ink/30 px-5 py-2.5 backdrop-blur-sm rounded-full border border-white/10">
-            Original Brands · Worldwide
-          </span>
-        </div>
+      <CurrencyCloud className="w-full max-w-[280px] sm:max-w-[460px] mx-auto" />
       </div>
 
-      <div className="max-w-5xl mx-auto px-6 pb-20 pt-14 grid lg:grid-cols-[1.1fr,0.9fr] gap-14">
+      <div className="max-w-6xl mx-auto px-6 pb-20 pt-14 grid lg:grid-cols-[1.1fr,0.9fr] gap-14">
         <Suspense fallback={<div className="min-h-[520px]" />}>
           <OrderForm />
         </Suspense>

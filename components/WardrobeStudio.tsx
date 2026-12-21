@@ -172,7 +172,7 @@ export default function WardrobeStudio() {
                 animate={{ opacity: 1, scale: 1 }}
                 className="rounded-2xl bg-panel border border-line overflow-hidden"
               >
-                <div className="relative aspect-square bg-[conic-gradient(#1a1a1a_0_90deg,#151515_90deg_180deg,#1a1a1a_180deg_270deg,#151515_270deg_360deg)] bg-[length:16px_16px]">
+                <div className="relative aspect-square bg-[conic-gradient(rgb(var(--shimmer2))_0_90deg,rgb(var(--shimmer))_90deg_180deg,rgb(var(--shimmer2))_180deg_270deg,rgb(var(--shimmer))_270deg_360deg)] bg-[length:16px_16px]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={item.image} alt="Вещь" className="absolute inset-0 w-full h-full object-contain p-2" />
                   <button

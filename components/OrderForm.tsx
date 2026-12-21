@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { REGIONS, REGION_LIST, RegionKey } from "@/lib/regions";
 import CountUp from "./CountUp";
+import { PRICED_EVENT, REGION_EVENT } from "./CurrencyCloud";
 import Flag from "./Flag";
 import { tgInitHeaders, useTgUsername } from "@/lib/tg-webapp";
 import { CURRENCY_REGION, calculatePrice, deliveryRateLabel, isManualRegion, type Currency } from "@/lib/pricing";
@@ -37,13 +38,20 @@ function regionFromParam(v: string | null): RegionKey {
 // Регион читается из ссылки в браузере — так страница заказа статическая
 // и открывается мгновенно с CDN, без сборки на сервере.
 export default function OrderForm() {
-  const param = useSearchParams().get("region");
+  const query = useSearchParams();
+  const param = query.get("region");
+  // Ссылку могли вставить на главной.
+  const linkParam = query.get("link");
   const [region, setRegion] = useState<RegionKey>(() => regionFromParam(param));
 
   useEffect(() => {
     setRegion(regionFromParam(param));
   }, [param]);
-  const [link, setLink] = useState("");
+  const [link, setLink] = useState(linkParam ?? "");
+  // Фигура из точек вверху страницы показывает валюту выбранной страны.
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent(REGION_EVENT, { detail: region }));
+  }, [region]);
   const [username, setUsername] = useState("");
   useTgUsername(setUsername);
   // Цена на площадке в её валюте — если сайт не отдаёт цену, клиент вписывает сам.
@@ -118,6 +126,7 @@ export default function OrderForm() {
         setError(data.error ?? "Что-то пошло не так");
       } else {
         setResult(data);
+        window.dispatchEvent(new Event(PRICED_EVENT));
         // Цену, которую нашли на странице, показываем в поле — её можно поправить.
         if (!priceNum && data.breakdown?.itemPriceLocal) setPrice(String(data.breakdown.itemPriceLocal));
       }

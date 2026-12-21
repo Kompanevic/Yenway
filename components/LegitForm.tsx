@@ -3,7 +3,7 @@
 import { useState } from "react";
 import PhotoPicker, { type PickedPhoto } from "./PhotoPicker";
 import { tgInitHeaders, useTgUsername } from "@/lib/tg-webapp";
-import { LEGIT_ANGLES, LEGIT_FEE_RUB, LEGIT_MAX_PHOTOS, LEGIT_MIN_PHOTOS } from "@/lib/legit";
+import { LEGIT_FEE_RUB, LEGIT_MAX_PHOTOS, LEGIT_MIN_PHOTOS } from "@/lib/legit";
 
 const field = "w-full rounded-2xl bg-ink border border-line px-4 py-3.5 outline-none focus:border-accent transition-colors";
 const label = "block font-display text-xs uppercase tracking-wide text-white/50 mb-2";
@@ -59,15 +59,16 @@ export default function LegitForm() {
           <label className={label}>
             Фото со всех сторон · {photos.length}/{LEGIT_MAX_PHOTOS}
           </label>
-          <div className="mb-3 rounded-2xl border border-amber-300/30 bg-amber-300/5 p-4 text-sm text-white/70">
-            <div className="font-semibold text-amber-200/90 mb-2">
-              Пришлите минимум {LEGIT_MIN_PHOTOS} чётких фото при хорошем свете:
-            </div>
-            <ul className="list-disc pl-5 space-y-0.5">
-              {LEGIT_ANGLES.map((a) => (
-                <li key={a}>{a}</li>
+          {/* Сколько фото уже есть из нужного минимума */}
+          <div className="mb-4">
+            <div className="flex gap-1.5">
+              {Array.from({ length: LEGIT_MIN_PHOTOS }, (_, i) => (
+                <span key={i} className={`h-1.5 flex-1 rounded-full transition-colors duration-500 ${i < photos.length ? "bg-emerald-300" : "bg-white/10"}`} />
               ))}
-            </ul>
+            </div>
+            <p className="mt-2 text-xs text-white/40">
+              {photos.length >= LEGIT_MIN_PHOTOS ? "Достаточно для проверки — можно добавить ещё." : `Ещё минимум ${LEGIT_MIN_PHOTOS - photos.length} фото`}
+            </p>
           </div>
           <PhotoPicker photos={photos} onChange={setPhotos} max={LEGIT_MAX_PHOTOS} />
         </div>

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { RATING_EVENT } from "./ReviewsCloud";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTgUsername } from "@/lib/tg-webapp";
 import { downscaleImage } from "@/lib/image";
@@ -10,6 +11,10 @@ export default function ReviewForm() {
   useTgUsername(setUsername);
   const [rating, setRating] = useState(0);
   const [hoverRating, setHoverRating] = useState(0);
+  // Звезда из точек вверху страницы повторяет оценку.
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent(RATING_EVENT, { detail: hoverRating || rating }));
+  }, [hoverRating, rating]);
   const [text, setText] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);

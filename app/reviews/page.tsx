@@ -1,5 +1,5 @@
 import ReviewForm from "@/components/ReviewForm";
-import GlassIcons from "@/components/GlassIcons";
+import ReviewsCloud from "@/components/ReviewsCloud";
 import { getPublished, averageRating } from "@/lib/reviews-store";
 import Reveal from "@/components/Reveal";
 import { plural } from "@/lib/plural";
@@ -21,12 +21,13 @@ export default async function ReviewsPage() {
 
   return (
     <main className="relative overflow-hidden">
-      <GlassIcons />
       <div className="relative max-w-6xl mx-auto px-6 py-16">
         <a href="/" className="text-white/40 text-sm hover:text-white/70 transition-colors">
           ← на главную
         </a>
-        <h1 className="font-display text-4xl sm:text-5xl font-bold mt-5 tracking-tight">
+        <div className="grid grid-cols-[1fr,42%] sm:grid-cols-2 items-center gap-2">
+        <div>
+        <h1 className="font-display text-4xl sm:text-7xl font-bold mt-5 tracking-tight">
           Отзывы
         </h1>
         <p className="text-white/50 mt-3 text-lg max-w-2xl">
@@ -43,7 +44,11 @@ export default async function ReviewsPage() {
           </div>
         )}
 
-        <div className="mt-12 grid lg:grid-cols-[1.1fr,0.9fr] gap-14">
+        </div>
+        <ReviewsCloud className="w-full max-w-[420px] mx-auto" />
+        </div>
+
+        <div className="mt-8 sm:mt-12 grid lg:grid-cols-[1.1fr,0.9fr] gap-14">
           <div>
             {REVIEWS.length === 0 ? (
               <div className="rounded-3xl bg-panel/80 backdrop-blur-sm border border-line p-10 text-center">

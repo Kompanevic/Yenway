@@ -2,10 +2,11 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Темы. data-theme стоит на <html>; на отдельном блоке data-theme="dark" делает
+/* Темы. data-theme стоит на <html>; класс .flip — блок в противоположной теме; на отдельном блоке data-theme="dark" делает
    его тёмным в любой теме (просмотр фото, подписи поверх снимков). */
 :root,
-[data-theme="dark"] {
+[data-theme="dark"],
+html[data-theme="light"] .flip {
   color-scheme: dark;
   --ink: 10 10 11;
   --panel: 22 22 23;
@@ -28,9 +29,13 @@
   --info2: 186 230 253;
   --vio: 196 181 253;
   --vio2: 221 214 254;
+  --legit: 74 232 160;
+  --fake: 255 84 84;
+  --gold: 255 199 64;
 }
 
-[data-theme="light"] {
+[data-theme="light"],
+html[data-theme="dark"] .flip {
   color-scheme: light;
   --ink: 255 255 255;
   --panel: 245 245 247;
@@ -53,6 +58,9 @@
   --info2: 3 105 161;
   --vio: 109 40 217;
   --vio2: 109 40 217;
+  --legit: 5 150 105;
+  --fake: 220 38 38;
+  --gold: 202 138 4;
 }
 
 /* На белом полупрозрачный тёмный текст читается хуже, чем белый на чёрном, —
@@ -96,6 +104,8 @@ html {
 }
 
 body {
+  /* Страницы въезжают сбоку — без горизонтальной прокрутки (clip не ломает sticky). */
+  overflow-x: clip;
   background: radial-gradient(1200px 600px at 50% -10%, rgb(var(--glow)) 0%, rgb(var(--ink)) 60%);
   min-height: 100vh;
 }

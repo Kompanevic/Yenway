@@ -2,13 +2,17 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { motion, useMotionValueEvent, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { REGION_LIST, REGIONS } from "@/lib/regions";
 import { MANAGER_TELEGRAM } from "@/lib/pricing";
 import Flag from "@/components/Flag";
 import BoughtStrip from "@/components/BoughtStrip";
 import DeliveryGlobe from "@/components/DeliveryGlobe";
+import DotScene from "@/components/DotScene";
+import HowItWorks from "@/components/HowItWorks";
+import LinkSearch from "@/components/LinkSearch";
 import ScrollWords from "@/components/ScrollWords";
+import TeamTalk from "@/components/TeamTalk";
 import { rememberPhoto } from "@/lib/photo-flight";
 import { plural } from "@/lib/plural";
 import type { RegionKey } from "@/lib/regions";
@@ -67,13 +71,22 @@ const stagger = {
 };
 
 export default function Home() {
-  // Параллакс: видео уходит медленнее страницы, текст — чуть быстрее и гаснет.
-  const heroRef = useRef<HTMLElement>(null);
   const reduceMotion = useReducedMotion();
-  const { scrollYProgress } = useScroll({ target: heroRef, offset: ["start start", "end start"] });
-  const videoY = useTransform(scrollYProgress, [0, 1], ["0%", "25%"]);
-  const contentY = useTransform(scrollYProgress, [0, 1], ["0%", "-18%"]);
-  const contentOpacity = useTransform(scrollYProgress, [0, 0.75], [1, 0]);
+  // Первый экран закреплён: пока на него наезжает следующая панель, он
+  // отодвигается вглубь, скругляется и темнеет.
+  const video = useRef<HTMLVideoElement>(null);
+  const { scrollY } = useScroll();
+  const heroScale = useTransform(scrollY, [0, 800], [1, 0.9]);
+  const heroRadius = useTransform(scrollY, [0, 300], [0, 40]);
+  const heroShade = useTransform(scrollY, [0, 800], [0, 0.75]);
+  const textY = useTransform(scrollY, [0, 800], [0, -90]);
+  // Видео под панелью не видно — не тратим батарею.
+  useMotionValueEvent(scrollY, "change", (y) => {
+    const v = video.current;
+    if (!v) return;
+    if (y > window.innerHeight && !v.paused) v.pause();
+    else if (y <= window.innerHeight && v.paused) v.play().catch(() => {});
+  });
   const [reviews, setReviews] = useState<{ average: number; count: number }>({ average: 0, count: 0 });
 
   // Последние 6 вещей «под заказ» — обновляются вместе с лентой.
@@ -110,77 +123,70 @@ export default function Home() {
 
   return (
     <main>
-      <section ref={heroRef} className="relative overflow-hidden min-h-[94vh] flex items-center">
-        <motion.div className="absolute inset-0 -z-10" style={reduceMotion ? undefined : { y: videoY }}>
-          <motion.video
-            className="w-full h-full object-cover opacity-60"
-            initial={{ scale: 1.15 }}
-            animate={{ scale: 1 }}
-            transition={{ duration: 6, ease: "easeOut" }}
-            autoPlay
-            muted
-            loop
-            playsInline
-            poster="/hero-poster.jpg"
+      <div className="h-[calc(200svh-8rem)]">
+        <section className="sticky top-16 h-[calc(100svh-4rem)]">
+          <motion.div
+            className="relative isolate h-full overflow-hidden"
+            style={reduceMotion ? undefined : { scale: heroScale, borderRadius: heroRadius }}
           >
-            <source src="/hero-bg-v2.mp4" type="video/mp4" />
-          </motion.video>
-          <div className="absolute inset-0 bg-gradient-to-b from-ink/40 via-ink/55 to-ink" />
-        </motion.div>
+            <motion.video
+              ref={video}
+              className="absolute inset-0 -z-10 w-full h-full object-cover opacity-75"
+              initial={{ scale: 1.15 }}
+              animate={{ scale: 1 }}
+              transition={{ duration: 6, ease: "easeOut" }}
+              autoPlay
+              muted
+              loop
+              playsInline
+              poster="/hero-poster.jpg"
+            >
+              <source src="/hero-bg-v2.mp4" type="video/mp4" />
+            </motion.video>
+            <div className="absolute inset-0 -z-10 bg-gradient-to-t from-ink via-ink/55 to-ink/10" />
 
-        <motion.div
-          className="max-w-7xl mx-auto px-6 py-16 text-center w-full"
-          style={reduceMotion ? undefined : { y: contentY, opacity: contentOpacity }}
-        >
-          <motion.div initial="hidden" animate="show" variants={stagger}>
-            <motion.h1
-              variants={words}
-              className="font-display text-4xl sm:text-7xl lg:text-8xl font-bold leading-[0.95] tracking-tight break-words"
-            >
-              <Words text="Оригинальные бренды" />
-              <br />
-              <span className="text-white/50">
-                <Words text="со всего мира" />
-              </span>
-            </motion.h1>
-            <motion.p
-              variants={fadeUp}
-              className="mt-8 text-lg sm:text-xl text-white/50 max-w-2xl mx-auto"
-            >
-              Вставьте ссылку на товар из Японии, Европы, США, Китая или Кореи — покажем фото,
-              посчитаем стоимость с доставкой и страховкой.
-            </motion.p>
-            <motion.div variants={fadeUp}>
-              <div className="mt-10 inline-block">
-                <Link
-                  href="/order"
-                  className="font-display inline-block rounded-full btn-fx bg-accent text-ink px-10 py-4 font-semibold text-lg hover:bg-accent2 transition-colors"
+            <motion.div className="h-full max-w-7xl mx-auto px-5 sm:px-6 pb-8 sm:pb-14 flex flex-col justify-end" style={reduceMotion ? undefined : { y: textY }}>
+              <motion.div initial="hidden" animate="show" variants={stagger}>
+                <motion.h1
+                  variants={words}
+                  className="font-display text-[clamp(2rem,9.2vw,3.2rem)] sm:text-7xl lg:text-[6.6rem] font-bold leading-[0.95] tracking-tight"
                 >
-                  Рассчитать
-                </Link>
-              </div>
-              <div className="mt-3">
-                <a
-                  href={`https://t.me/${MANAGER_TELEGRAM}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-display inline-block rounded-full border border-white/25 bg-white/5 backdrop-blur-sm px-6 py-2.5 text-sm font-semibold text-white/85 hover:bg-white/10 hover:border-white/40 hover:text-white transition-colors"
-                >
-                  Обратиться к менеджеру
-                </a>
-              </div>
-              <Link
-                href="/bought"
-                className="mt-5 block w-fit mx-auto text-sm text-white/60 hover:text-white underline-offset-4 hover:underline transition-colors"
-              >
-                <span className="text-emerald-300">✓</span> Сомневаетесь? Посмотрите, что мы уже выкупили →
-              </Link>
+                  <Words text="Оригинальные бренды" />{" "}
+                  <span className="text-white/50">
+                    <Words text="со всего мира" />
+                  </span>
+                </motion.h1>
+                <div className="mt-7 sm:mt-10 grid lg:grid-cols-[1.15fr,1fr] items-end gap-5 lg:gap-12 [&>*]:min-w-0">
+                  <motion.div variants={fadeUp}>
+                    <LinkSearch />
+                    <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-white/70 pl-1">
+                      <Link href="/bought" className="hover:text-white transition-colors">
+                        <span className="text-emerald-300">✓</span> Уже выкупленные вещи
+                      </Link>
+                      <a href={`https://t.me/${MANAGER_TELEGRAM}`} target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">
+                        Написать менеджеру ↗
+                      </a>
+                      {reviews.count > 0 && (
+                        <Link href="/reviews" className="hover:text-white transition-colors">
+                          ★ {reviews.average.toFixed(1)} · {reviews.count} {plural(reviews.count, ["отзыв", "отзыва", "отзывов"])}
+                        </Link>
+                      )}
+                    </div>
+                  </motion.div>
+                  <motion.p variants={fadeUp} className="hidden sm:block text-lg text-white/60 max-w-md">
+                    Вставьте ссылку на вещь из Японии, Европы, США, Китая или Кореи — покажем фото и посчитаем стоимость.
+                  </motion.p>
+                </div>
+              </motion.div>
             </motion.div>
+            <motion.div aria-hidden className="pointer-events-none absolute inset-0 bg-ink" style={{ opacity: reduceMotion ? 0 : heroShade }} />
           </motion.div>
-        </motion.div>
-      </section>
+        </section>
+      </div>
 
-      <div className="border-y border-line overflow-hidden py-4 bg-panel/40">
+      {/* Панель наезжает на первый экран */}
+      <div className="relative z-10 -mt-[calc(100svh-4rem)] rounded-t-[2rem] sm:rounded-t-[3rem] border-t border-white/15 bg-ink shadow-[0_-30px_80px_-20px_rgba(0,0,0,0.45)]">
+      <div className="border-b border-line overflow-hidden py-5 rounded-t-[inherit]">
         <div className="flex whitespace-nowrap animate-marquee font-display text-sm tracking-[0.3em] text-white/30 uppercase">
           {Array.from({ length: 2 }).map((_, i) => (
             <span key={i} className="flex items-center gap-8 pr-8">
@@ -207,7 +213,12 @@ export default function Home() {
           />
         </section>
 
-        <section className="pt-24 sm:pt-32 pb-24">
+      </div>
+
+      <HowItWorks />
+
+      <div className="max-w-7xl mx-auto px-6">
+        <section className="pt-10 sm:pt-20 pb-24">
           <div className="grid lg:grid-cols-[1fr,1.15fr] items-center gap-8 lg:gap-4 mb-12">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
@@ -295,25 +306,6 @@ export default function Home() {
           </motion.div>
         </section>
 
-        <motion.section
-          initial="hidden"
-          whileInView="show"
-          viewport={{ once: true, margin: "-80px" }}
-          variants={stagger}
-          className="py-24 grid sm:grid-cols-3 gap-10 text-center"
-        >
-          {[
-            ["01", "Вставляете ссылку на товар и ник в Telegram"],
-            ["02", "Мы считаем стоимость с доставкой и страховкой"],
-            ["03", "Пишем вам в Telegram и оформляем заказ"]
-          ].map(([n, text]) => (
-            <motion.div key={n} variants={fadeUp}>
-              <div className="font-display text-5xl font-bold text-accent">{n}</div>
-              <p className="mt-4 text-white/60 text-lg">{text}</p>
-            </motion.div>
-          ))}
-        </motion.section>
-
         {latest.length > 0 && (
           <section className="py-24">
             <motion.div
@@ -372,6 +364,33 @@ export default function Home() {
           </section>
         )}
 
+        <section className="pt-12 pb-10 sm:py-24">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-80px" }}
+            transition={{ duration: 0.6 }}
+            className="text-center"
+          >
+            <h2 className="font-display text-3xl sm:text-6xl font-bold tracking-tight">Это мы</h2>
+            <p className="mt-4 text-lg text-white/50 max-w-md mx-auto">Не бот и не колл-центр: ищем, выкупаем и отвечаем вам сами.</p>
+          </motion.div>
+          <TeamTalk className="mt-8 h-[255px] sm:h-[min(620px,48vw)]" />
+        </section>
+
+        {/* Последняя панель — в противоположной теме */}
+        <section className="flip relative overflow-hidden rounded-[2rem] sm:rounded-[3rem] bg-ink text-white mt-10 px-6 py-12 sm:p-14 lg:p-20 grid lg:grid-cols-[1.2fr,1fr] items-center gap-6 [&>*]:min-w-0">
+          <div>
+            <h2 className="font-display text-4xl sm:text-6xl font-bold leading-[1.02] tracking-tight">Нашли вещь?</h2>
+            <p className="mt-4 text-lg text-white/60 max-w-md">Пришлите ссылку — посчитаем цену и привезём. Не нашли — поищем по фото.</p>
+            <LinkSearch className="mt-8" />
+            <Link href="/search" className="mt-5 inline-block pl-1 text-sm text-white/70 hover:text-white transition-colors">
+              Найти вещь по фото →
+            </Link>
+          </div>
+          <DotScene shape="parcel" yaw={0.6} spin={0.4} tilt={0.32} fit={0.38} className="w-full max-w-[300px] lg:max-w-[440px] mx-auto" />
+        </section>
+
         <footer className="py-10 text-center text-white/30 text-sm font-display space-y-2">
           <div>
             Связь:{" "}
@@ -389,6 +408,7 @@ export default function Home() {
           </div>
           <div>© {new Date().getFullYear()} YenWay</div>
         </footer>
+      </div>
       </div>
     </main>
   );

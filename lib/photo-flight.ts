@@ -52,9 +52,10 @@ export function landPhoto(id: string, target: HTMLElement) {
   // Next прокручивает страницу наверх уже после монтирования — меряем в следующем кадре.
   requestAnimationFrame(() => {
     const box = target.getBoundingClientRect();
-    // Страница ещё «подъезжает» снизу (см. app/template.tsx) — вычитаем этот сдвиг.
+    // Страница ещё «въезжает» (см. app/template.tsx) — вычитаем этот сдвиг.
     const page = target.closest("[data-page]");
-    const to = { left: box.left, top: box.top - (page ? new DOMMatrix(getComputedStyle(page).transform).m42 : 0), width: box.width, height: box.height };
+    const shift = new DOMMatrix(page ? getComputedStyle(page).transform : "none");
+    const to = { left: box.left - shift.m41, top: box.top - shift.m42, width: box.width, height: box.height };
     place(img, to);
     img.style.borderRadius = "24px";
     const fly = img.animate(
