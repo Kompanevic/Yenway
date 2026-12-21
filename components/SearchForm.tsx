@@ -7,7 +7,7 @@ import { downscaleImage } from "@/lib/image";
 
 const MAX_PHOTO_BYTES = 4 * 1024 * 1024;
 
-export default function SearchForm() {
+export default function SearchForm({ onPreview, onSent }: { onPreview?: (url: string | null) => void; onSent?: () => void }) {
   const [username, setUsername] = useState("");
   useTgUsername(setUsername);
   const [itemName, setItemName] = useState("");
@@ -26,10 +26,13 @@ export default function SearchForm() {
       setError("Фото слишком большое (макс. 4 МБ)");
       setPhoto(null);
       setPreview(null);
+      onPreview?.(null);
       return;
     }
+    const url = file ? URL.createObjectURL(file) : null;
     setPhoto(file);
-    setPreview(file ? URL.createObjectURL(file) : null);
+    setPreview(url);
+    onPreview?.(url);
   }
 
   async function onSubmit(e: React.FormEvent) {
@@ -52,6 +55,7 @@ export default function SearchForm() {
         setError(data.error ?? "Что-то пошло не так");
       } else {
         setSent(true);
+        onSent?.();
         setUsername("");
         setItemName("");
         setDescription("");

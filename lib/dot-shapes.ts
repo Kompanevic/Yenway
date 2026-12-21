@@ -358,6 +358,69 @@ function plane(): DotShape {
   return b.build([0, 0, 0], 1);
 }
 
+/* ---------- Кепка и сумка (поиск вещи) ---------- */
+
+function cap(): DotShape {
+  const b = new Builder();
+  const D = 0.05;
+  const [A, C, H] = [0.76, 0.64, 0.68];
+  for (let a = 0; a < 1.5; a += D / 0.72) {
+    const r = Math.cos(a) ** 0.8;
+    for (const [[x, z], [nx, nz]] of evenly(oval(A * r, C * r), D)) {
+      // Швы шести клиньев и нашивка спереди — светлее.
+      const turn = Math.atan2(z / C, x / A);
+      const seam = Math.abs(Math.sin(turn * 3 + Math.PI / 2)) < 0.085 / Math.max(0.25, r);
+      const patch = x > 0.3 && Math.abs(z) < 0.2 && a > 0.32 && a < 0.72;
+      b.add([x, H * Math.sin(a), z], [nx, Math.tan(a) * 0.9, nz], 0, patch ? 2 : a < 0.05 || seam ? 1.5 : 0.85);
+    }
+  }
+  for (const [[x, z]] of evenly(oval(0.05, 0.05), 0.045)) b.add([x, H + 0.03, z], [x, 1, z], 0, 1.8);
+  // Козырёк: выгнут дугой, чуть опущен вперёд.
+  for (let s = 0.03; s <= 0.62; s += D) {
+    const reach = 1.12 - Math.max(0, s - 0.3) * 0.75;
+    const n = Math.round((2 * reach * (C + s * 0.3)) / D);
+    for (let i = 0; i <= n; i++) {
+      const t = (i / n) * 2 - 1;
+      const ang = t * reach;
+      const z = (C + s * 0.16) * Math.sin(ang);
+      const x = A * Math.cos(ang) + s * Math.cos(ang * 0.55);
+      const rim = s > 0.57 || i === 0 || i === n;
+      for (const k of [1, -1]) b.add([x, -s * 0.16 - z * z * 0.24 + k * 0.012, z], [0.25 * k, k, z * 0.7 * k], 1, rim ? 1.6 : 1);
+    }
+  }
+  return b.build([0.22, 0.2, 0], 0.98);
+}
+
+function bag(): DotShape {
+  const b = new Builder();
+  const D = 0.052;
+  const TOP = 0.34;
+  const BOTTOM = -0.82;
+  for (let y = BOTTOM; y <= TOP + 0.001; y += D) {
+    const t = (y - BOTTOM) / (TOP - BOTTOM);
+    const w = mix(0.84, 0.7, t);
+    const d = mix(0.33, 0.13, t);
+    for (const [[x, z], [nx, nz]] of evenly(oval(w, d, 3.4), D)) {
+      const strap = Math.abs(Math.abs(x) - 0.4) < 0.045;
+      const zip = y > TOP - D * 1.5;
+      b.add([x, y, z], [nx, 0.18, nz], 0, zip || strap || t < 0.03 ? 1.6 : 0.85);
+    }
+  }
+  // Две ручки — дуги из тонкой трубки.
+  for (const side of [1, -1]) {
+    for (let k = 0; k <= 30; k++) {
+      const a = (k / 30) * Math.PI;
+      const [cx, cy] = [Math.cos(a), Math.sin(a)];
+      for (let j = 0; j < 5; j++) {
+        const q = (j / 5) * TAU;
+        const r = 0.035 * Math.cos(q);
+        b.add([cx * (0.4 + r), TOP + cy * (0.56 + r), side * (0.11 + 0.05 * cy) + 0.035 * Math.sin(q)], [cx * Math.cos(q), cy * Math.cos(q), Math.sin(q)], 1, 1.3);
+      }
+    }
+  }
+  return b.build([0, 0.04, 0], 1.02);
+}
+
 // Монета с символом валюты: символ берём из фирменного шрифта.
 function coin(symbol: string): DotShape {
   const b = new Builder();
@@ -395,6 +458,8 @@ const MAKERS = {
   parcel,
   chain,
   plane,
+  cap,
+  bag,
   rub: () => coin("₽"),
   jpy: () => coin("¥"),
   usd: () => coin("$"),
