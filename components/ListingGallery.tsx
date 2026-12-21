@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import FadeImg from "./FadeImg";
+import { landPhoto } from "@/lib/photo-flight";
 import { haptic } from "@/lib/tg-webapp";
 
 export default function ListingGallery({ id, count, title }: { id: string; count: number; title: string }) {
@@ -16,6 +17,11 @@ export default function ListingGallery({ id, count, title }: { id: string; count
   // После свайпа браузер ещё присылает «клик» — его не считаем открытием на весь экран.
   const dragged = useRef(false);
   useEffect(() => setMounted(true), []);
+  // Пришли из ленты — фото «прилетает» из карточки.
+  const frame = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (frame.current) landPhoto(id, frame.current);
+  }, [id]);
   const src = (n: number) => `/api/stock-photo/${id}/${n}`;
 
   const go = useCallback(
@@ -48,6 +54,7 @@ export default function ListingGallery({ id, count, title }: { id: string; count
   return (
     <div>
       <div
+        ref={frame}
         className="group relative aspect-square rounded-3xl overflow-hidden border border-line bg-panel cursor-zoom-in"
         onClick={() => {
           if (dragged.current) {
@@ -89,13 +96,13 @@ export default function ListingGallery({ id, count, title }: { id: string; count
           </motion.div>
         </AnimatePresence>
         {count > 1 && (
-          <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5">
+          <div data-theme="dark" className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5">
             {Array.from({ length: count }, (_, n) => (
               <span key={n} className={`h-1.5 rounded-full bg-white transition-all duration-300 ${n === active ? "w-5 opacity-100" : "w-1.5 opacity-40"}`} />
             ))}
           </div>
         )}
-        <span className="pointer-events-none absolute bottom-3 right-3 rounded-full bg-black/50 backdrop-blur px-3 py-1.5 text-xs text-white/80">
+        <span data-theme="dark" className="pointer-events-none absolute bottom-3 right-3 rounded-full bg-black/50 backdrop-blur px-3 py-1.5 text-xs text-white/80">
           ⤢ На весь экран
         </span>
       </div>
@@ -127,7 +134,8 @@ export default function ListingGallery({ id, count, title }: { id: string; count
                 role="dialog"
                 aria-modal
                 aria-label={title}
-                className="fixed inset-0 z-[90] flex items-center justify-center bg-black/90 backdrop-blur-md"
+                data-theme="dark"
+                className="text-white fixed inset-0 z-[90] flex items-center justify-center bg-black/90 backdrop-blur-md"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}

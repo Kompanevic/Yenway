@@ -27,12 +27,12 @@ export default function GlassIcons() {
             height: icon.size,
             fontSize: icon.size * 0.42,
             transform: `rotate(${icon.rotate}deg)`,
-            background: "linear-gradient(135deg, rgba(255,255,255,0.14), rgba(255,255,255,0.02))",
+            background: "linear-gradient(135deg, rgb(var(--fg) / 0.14), rgb(var(--fg) / 0.02))",
             backdropFilter: "blur(3px)",
             WebkitBackdropFilter: "blur(3px)",
-            border: "1px solid rgba(255,255,255,0.12)",
-            boxShadow: "inset 0 1px 2px rgba(255,255,255,0.3), 0 10px 30px rgba(0,0,0,0.3)",
-            color: "rgba(255,255,255,0.4)"
+            border: "1px solid rgb(var(--fg) / 0.12)",
+            boxShadow: "inset 0 1px 2px rgba(255,255,255,0.3), 0 10px 30px rgba(0,0,0,0.12)",
+            color: "rgb(var(--fg) / 0.4)"
           }}
         >
           {icon.symbol}

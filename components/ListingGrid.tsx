@@ -7,6 +7,7 @@ import Flag from "./Flag";
 import Reveal from "./Reveal";
 import FadeImg from "./FadeImg";
 import { EyeIcon, HeartIcon } from "./Icons";
+import { rememberPhoto } from "@/lib/photo-flight";
 import type { RegionKey } from "@/lib/regions";
 
 export interface GridItem {
@@ -324,15 +325,15 @@ export default function ListingGrid({
         <div className="mt-8 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 min-[1600px]:grid-cols-5 min-[1900px]:grid-cols-6 min-[2300px]:grid-cols-7 min-[2700px]:grid-cols-8 min-[3200px]:grid-cols-9 min-[3700px]:grid-cols-10 gap-4 sm:gap-5">
           {shown.map((l, i) => (
             <Reveal key={l.id} index={i}>
-            <Link href={`${basePath}/${l.id}`} className="group block">
-              <TiltCard className={`relative aspect-square rounded-2xl overflow-hidden border ${cardBorder} bg-panel transition-[border-color,box-shadow] duration-300 group-hover:shadow-[0_12px_40px_-12px_rgba(255,255,255,0.18)]`}>
+            <Link href={`${basePath}/${l.id}`} onClick={(e) => rememberPhoto(e, l.id)} className="group block">
+              <TiltCard className={`relative aspect-square rounded-2xl overflow-hidden border ${cardBorder} bg-panel transition-[border-color,box-shadow] duration-300 group-hover:shadow-[0_12px_40px_-12px_rgb(var(--fg)/0.18)]`}>
                 {l.isNew && !badge && (
                   <span className="new-badge absolute bottom-2.5 left-2.5 z-10 rounded-full bg-accent text-ink px-2.5 py-0.5 font-display text-[10px] sm:text-xs font-bold">
                     Новинка
                   </span>
                 )}
                 {badge && (
-                  <span className="absolute top-2.5 right-2.5 z-10 rounded-full bg-emerald-400 text-ink px-2.5 py-0.5 font-display text-[10px] sm:text-xs font-bold">
+                  <span className="absolute top-2.5 right-2.5 z-10 rounded-full bg-emerald-400 text-night px-2.5 py-0.5 font-display text-[10px] sm:text-xs font-bold">
                     ✓ {badge}
                   </span>
                 )}

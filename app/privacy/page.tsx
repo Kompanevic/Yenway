@@ -15,7 +15,7 @@ export default function PrivacyPage() {
       <a href="/" className="text-white/40 text-sm hover:text-white/70 transition-colors">
         ← на главную
       </a>
-      <h1 className="font-display text-3xl sm:text-4xl font-bold mt-5 tracking-tight">Политика конфиденциальности</h1>
+      <h1 className="font-display text-[1.35rem] min-[430px]:text-3xl sm:text-4xl font-bold mt-5 tracking-tight">Политика конфиденциальности</h1>
       <p className={`${p} mt-4`}>
         Здесь описано, какие данные собирает сайт YenWay и Telegram-приложение YenWay, зачем они нужны и как от этого отказаться.
       </p>
@@ -36,7 +36,7 @@ export default function PrivacyPage() {
       <h2 className={h2}>Cookie и локальное хранилище</h2>
       <ul className={`${p} list-disc pl-5 space-y-2`}>
         <li>
-          <b className="text-white/80">Необходимые</b> — работают всегда: вход в админ-панель, избранное и корзина, запоминание вашего выбора о cookie. Без них
+          <b className="text-white/80">Необходимые</b> — работают всегда: вход в админ-панель, избранное и корзина, выбранная тема, запоминание вашего выбора о cookie. Без них
           сайт не работает как надо.
         </li>
         <li>

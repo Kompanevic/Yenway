@@ -16,7 +16,7 @@ export interface VerdictItem {
 }
 
 const badge = (v: VerdictKind) =>
-  `font-display font-bold tracking-wider rounded-full ${v === "legit" ? "bg-emerald-400 text-ink" : "bg-red-500 text-white"}`;
+  `font-display font-bold tracking-wider rounded-full ${v === "legit" ? "bg-emerald-400 text-night" : "bg-red-500 text-white"}`;
 
 // Вердикты сеткой по 3 в ряд; по нажатию — фото крупно и комментарий.
 export default function VerdictGrid({ items }: { items: VerdictItem[] }) {
@@ -68,7 +68,7 @@ export default function VerdictGrid({ items }: { items: VerdictItem[] }) {
               <span className={`absolute top-1.5 left-1.5 sm:top-3 sm:left-3 px-2 py-0.5 sm:px-3 sm:py-1 text-[9px] sm:text-xs ${badge(v.verdict)}`}>
                 {VERDICT_LABEL[v.verdict]}
               </span>
-              <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-2 pb-1.5 pt-6 sm:px-3 sm:pb-3 font-display text-[10px] sm:text-sm leading-tight line-clamp-2">
+              <span data-theme="dark" className="text-white absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-2 pb-1.5 pt-6 sm:px-3 sm:pb-3 font-display text-[10px] sm:text-sm leading-tight line-clamp-2">
                 {v.title}
               </span>
             </button>
@@ -84,7 +84,8 @@ export default function VerdictGrid({ items }: { items: VerdictItem[] }) {
                 role="dialog"
                 aria-modal
                 aria-label={open.title}
-                className="fixed inset-0 z-[90] flex items-center justify-center bg-black/90 backdrop-blur-md p-4"
+                data-theme="dark"
+                className="text-white fixed inset-0 z-[90] flex items-center justify-center bg-black/90 backdrop-blur-md p-4"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}

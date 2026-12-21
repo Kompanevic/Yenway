@@ -40,5 +40,5 @@ export default function TopLoader() {
     return () => clearTimeout(t);
   }, [state]);
 
-  return <div aria-hidden className="fixed top-0 left-0 z-[100] h-[2px] bg-white shadow-[0_0_8px_white]" style={STYLE[state]} />;
+  return <div aria-hidden className="fixed top-0 left-0 z-[100] h-[2px] bg-white shadow-[0_0_8px_rgb(var(--fg))]" style={STYLE[state]} />;
 }

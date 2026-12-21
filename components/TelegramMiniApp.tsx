@@ -4,15 +4,28 @@ import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { TG_READY_EVENT, tgWebApp } from "@/lib/tg-webapp";
 import { LISTING_PATH, type ListingKind } from "@/lib/listing-constants";
+import { currentTheme, THEME_BG, THEME_EVENT } from "@/lib/theme";
 
 const FLAG = "yenway:tg-miniapp";
-const BG = "#0a0a0b";
+
+function paintChrome() {
+  const wa = tgWebApp();
+  const bg = THEME_BG[currentTheme()];
+  wa?.setHeaderColor?.(bg);
+  wa?.setBackgroundColor?.(bg);
+}
 
 // Включается только внутри Telegram: Telegram передаёт tgWebAppData в адресе
 // при открытии мини-аппа. Обычным посетителям скрипт Telegram не грузится.
 export default function TelegramMiniApp() {
   const pathname = usePathname();
   const router = useRouter();
+
+  // Шапка Telegram — в цвет темы сайта.
+  useEffect(() => {
+    window.addEventListener(THEME_EVENT, paintChrome);
+    return () => window.removeEventListener(THEME_EVENT, paintChrome);
+  }, []);
 
   useEffect(() => {
     let inTelegram = window.location.hash.includes("tgWebAppData");
@@ -32,8 +45,7 @@ export default function TelegramMiniApp() {
       if (!wa) return;
       wa.ready();
       wa.expand();
-      wa.setHeaderColor?.(BG);
-      wa.setBackgroundColor?.(BG);
+      paintChrome();
       document.documentElement.classList.add("tg-app");
       window.dispatchEvent(new Event(TG_READY_EVENT));
       // Открыли по кнопке из канала: startapp=<раздел>_<id> → сразу на вещь.

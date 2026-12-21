@@ -40,7 +40,8 @@ export default function PhotoPicker({
             type="button"
             aria-label="Убрать фото"
             onClick={() => onChange(photos.filter((_, j) => j !== i))}
-            className="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/70 text-sm leading-none"
+            data-theme="dark"
+            className="text-white absolute top-1 right-1 w-6 h-6 rounded-full bg-black/70 text-sm leading-none"
           >
             ×
           </button>

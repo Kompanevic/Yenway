@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { animate, useInView, useReducedMotion } from "framer-motion";
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import CountUp from "./CountUp";
 import Flag from "./Flag";
+import { rememberPhoto } from "@/lib/photo-flight";
 import type { RegionKey } from "@/lib/regions";
 
 interface BoughtItem {
@@ -37,7 +38,7 @@ export default function BoughtStrip() {
       <div className="max-w-7xl mx-auto px-6 flex items-end justify-between gap-4">
         <div>
           <div className="font-display text-xs uppercase tracking-[0.3em] text-emerald-300">
-            ✓ Уже выкупили{total > 0 && <> — <CountUp to={total} /></>}
+            ✓ Уже выкупили{total > 0 && <> — <CountUp to={total} className="text-white" /></>}
           </div>
           <h2 className="font-display text-lg sm:text-2xl font-bold mt-2">Вещи, которые мы привезли клиентам</h2>
         </div>
@@ -55,6 +56,7 @@ export default function BoughtStrip() {
             <Link
               key={`${it.id}-${i}`}
               href={`/bought/${it.id}`}
+              onClick={(e) => rememberPhoto(e, it.id)}
               aria-hidden={i >= half.length}
               tabIndex={i >= half.length ? -1 : undefined}
               className="group relative block w-32 sm:w-44 aspect-square shrink-0 rounded-2xl overflow-hidden border border-line bg-panel"
@@ -69,7 +71,7 @@ export default function BoughtStrip() {
               {it.region && (
                 <Flag region={it.region} className="absolute top-2 left-2 w-6 h-4 rounded-[2px] shadow ring-1 ring-black/20" />
               )}
-              <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent px-2.5 pb-2 pt-6 font-display text-[11px] sm:text-xs leading-tight line-clamp-2">
+              <span data-theme="dark" className="text-white absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent px-2.5 pb-2 pt-6 font-display text-[11px] sm:text-xs leading-tight line-clamp-2">
                 {it.title}
               </span>
             </Link>
@@ -77,24 +79,5 @@ export default function BoughtStrip() {
         </div>
       </div>
     </section>
-  );
-}
-
-// Число «набегает» от нуля, когда блок появляется на экране.
-function CountUp({ to }: { to: number }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const inView = useInView(ref, { once: true, margin: "-40px" });
-  const reduce = useReducedMotion();
-  const [n, setN] = useState(0);
-  useEffect(() => {
-    if (!inView) return;
-    if (reduce) return setN(to);
-    const c = animate(0, to, { duration: 1.6, ease: [0.16, 1, 0.3, 1], onUpdate: (v) => setN(Math.round(v)) });
-    return () => c.stop();
-  }, [inView, to, reduce]);
-  return (
-    <span ref={ref} className="tabular-nums text-white">
-      {n}
-    </span>
   );
 }

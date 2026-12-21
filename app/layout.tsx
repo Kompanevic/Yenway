@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/unbounded";
 import "./globals.css";
 import TopLoader from "@/components/TopLoader";
@@ -8,6 +8,7 @@ import MiniAppTabBar from "@/components/MiniAppTabBar";
 import CookieConsent from "@/components/CookieConsent";
 import MiniAppSplash from "@/components/MiniAppSplash";
 import { SITE_URL } from "@/lib/site";
+import { THEME_BG, THEME_SCRIPT } from "@/lib/theme";
 
 const title = "YenWay — заказ вещей из Японии, Европы, США, Китая и Кореи";
 const description =
@@ -20,9 +21,15 @@ export const metadata: Metadata = {
   openGraph: { title, description, siteName: "YenWay", locale: "ru_RU", type: "website" }
 };
 
+export const viewport: Viewport = { themeColor: THEME_BG.dark };
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ru">
+    // Тему до гидрации ставит THEME_SCRIPT — отличие атрибута от сервера ожидаемо.
+    <html lang="ru" data-theme="dark" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="bg-ink text-white antialiased">
         <MiniAppSplash />
         <TelegramMiniApp />

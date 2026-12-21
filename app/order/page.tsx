@@ -62,12 +62,12 @@ export default function OrderPage() {
           className="absolute inset-0"
           style={{
             background:
-              "linear-gradient(120deg, #161617 0%, #1d1d1f 35%, #2a2a2e 50%, #1d1d1f 65%, #161617 100%)"
+              "linear-gradient(120deg, rgb(var(--panel)) 0%, rgb(var(--glow)) 35%, rgb(var(--line)) 50%, rgb(var(--glow)) 65%, rgb(var(--panel)) 100%)"
           }}
         />
         <div
           className="absolute inset-y-0 left-1/3 w-1/3 blur-3xl"
-          style={{ background: "linear-gradient(to right, transparent, rgba(255,255,255,0.08), transparent)" }}
+          style={{ background: "linear-gradient(to right, transparent, rgb(var(--fg) / 0.08), transparent)" }}
         />
         <div className="absolute inset-0 bg-gradient-to-b from-ink/40 via-transparent to-ink/40" />
         <div className="absolute inset-0 flex items-center justify-center">

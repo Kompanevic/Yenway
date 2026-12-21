@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { REGIONS, REGION_LIST, RegionKey } from "@/lib/regions";
+import CountUp from "./CountUp";
 import Flag from "./Flag";
 import { tgInitHeaders, useTgUsername } from "@/lib/tg-webapp";
 import { CURRENCY_REGION, calculatePrice, deliveryRateLabel, isManualRegion, type Currency } from "@/lib/pricing";
@@ -301,26 +302,26 @@ export default function OrderForm() {
                   </div>
                   <Row
                     label={`Товар (${result.region.currency})`}
-                    value={b.itemPriceRUB != null ? `${b.itemPriceRUB} ₽` : "впишите цену выше"}
+                    value={b.itemPriceRUB != null ? `${b.itemPriceRUB.toLocaleString("ru-RU")} ₽` : "впишите цену выше"}
                   />
                   <Row
                     label="Комиссия"
-                    value={b.commissionRUB != null ? (result.region.key === "japan" ? `до ${b.commissionRUB} ₽` : `${b.commissionRUB} ₽`) : "уточняется"}
+                    value={b.commissionRUB != null ? (result.region.key === "japan" ? `до ${b.commissionRUB.toLocaleString("ru-RU")} ₽` : `${b.commissionRUB.toLocaleString("ru-RU")} ₽`) : "уточняется"}
                   />
-                  {b.serviceFeeRUB != null && <Row label="Сервис" value={`${b.serviceFeeRUB} ₽`} />}
+                  {b.serviceFeeRUB != null && <Row label="Сервис" value={`${b.serviceFeeRUB.toLocaleString("ru-RU")} ₽`} />}
                   <Row
                     label="Страховка"
-                    value={b.insuranceRUB != null ? `${b.insuranceRUB} ₽` : "уточняется"}
+                    value={b.insuranceRUB != null ? `${b.insuranceRUB.toLocaleString("ru-RU")} ₽` : "уточняется"}
                   />
                   <Row
                     label="Доставка"
                     value={`отдельно${deliveryRateLabel(result.region.key) ? ` · ${deliveryRateLabel(result.region.key)}` : ""}`}
                   />
-                  {b.markupRUB != null && <Row label="Сбор сервиса 8%" value={`${b.markupRUB} ₽`} />}
+                  {b.markupRUB != null && <Row label="Сбор сервиса 8%" value={`${b.markupRUB.toLocaleString("ru-RU")} ₽`} />}
                   <div className="pt-3 mt-3 border-t border-line flex justify-between font-display font-bold text-xl">
                     <span>Итого*</span>
                     <span className="text-accent">
-                      {b.totalRUB != null ? `${b.totalRUB} ₽` : "уточним вручную"}
+                      {b.totalRUB != null ? <><CountUp to={b.totalRUB} duration={0.9} /> ₽</> : "уточним вручную"}
                     </span>
                   </div>
                   <p className="text-xs text-white/40">

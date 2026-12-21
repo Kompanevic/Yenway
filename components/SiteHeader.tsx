@@ -6,7 +6,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { REGION_LIST } from "@/lib/regions";
+import { applyTheme, savedTheme } from "@/lib/theme";
 import RegionGlobe from "./RegionGlobe";
+import ThemeToggle from "./ThemeToggle";
 import Flag from "./Flag";
 
 const TELEGRAM = "https://t.me/yenwayjapan";
@@ -32,13 +34,17 @@ export default function SiteHeader() {
   // Закрываем мобильное меню при переходе на другую страницу
   useEffect(() => setMenuOpen(false), [pathname]);
 
-  if (pathname.startsWith("/admin")) return null;
+  // Админка всегда тёмная, на остальных страницах — выбранная тема.
+  const admin = pathname.startsWith("/admin");
+  useEffect(() => applyTheme(admin ? "dark" : savedTheme()), [admin]);
+
+  if (admin) return null;
   const isActive = (href: string) => pathname === href || pathname.startsWith(href + "/");
   const active = (n: (typeof NAV)[number]) => !n.external && (n.match ?? [n.href]).some(isActive);
 
   return (
     <header className="sticky top-0 z-40 bg-ink/75 backdrop-blur-md border-b border-line/60">
-      {/* Сетка: логотип слева, меню строго по центру, справа кнопка меню (телефон) */}
+      {/* Сетка: логотип слева, меню строго по центру, справа тема и кнопка меню (телефон) */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-[1fr_auto_1fr] items-center gap-6 py-3 xl:py-4">
         {/* Логотип — на главную */}
         <motion.div className="shrink-0 justify-self-start" whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
@@ -76,17 +82,20 @@ export default function SiteHeader() {
           <RegionGlobe />
         </nav>
 
+        <div className="col-start-3 justify-self-end flex items-center gap-2">
+        <ThemeToggle />
         <button
           type="button"
           aria-label="Меню"
           aria-expanded={menuOpen}
           onClick={() => setMenuOpen((v) => !v)}
-          className="tg-hide xl:hidden col-start-3 justify-self-end flex flex-col justify-center items-center gap-1.5 w-10 h-10 shrink-0"
+          className="tg-hide xl:hidden flex flex-col justify-center items-center gap-1.5 w-10 h-10 shrink-0"
         >
           <motion.span animate={menuOpen ? { rotate: 45, y: 8 } : { rotate: 0, y: 0 }} className="block h-0.5 w-6 bg-white rounded-full" />
           <motion.span animate={menuOpen ? { opacity: 0 } : { opacity: 1 }} className="block h-0.5 w-6 bg-white rounded-full" />
           <motion.span animate={menuOpen ? { rotate: -45, y: -8 } : { rotate: 0, y: 0 }} className="block h-0.5 w-6 bg-white rounded-full" />
         </button>
+        </div>
       </div>
 
       <AnimatePresence>

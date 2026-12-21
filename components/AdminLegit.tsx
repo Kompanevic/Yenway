@@ -81,7 +81,7 @@ export default function AdminLegit() {
                   className={`font-display rounded-full px-5 py-2 text-sm font-bold border ${
                     verdict === v
                       ? v === "legit"
-                        ? "bg-emerald-400 text-ink border-emerald-400"
+                        ? "bg-emerald-400 text-night border-emerald-400"
                         : "bg-red-500 text-white border-red-500"
                       : "border-line text-white/60"
                   }`}

@@ -94,7 +94,7 @@ export default async function ListingDetail({ id, kind }: { id: string; kind: Li
         </div>
         <div>
           {kind === "bought" && (
-            <span className="inline-block mb-4 rounded-full bg-emerald-400 text-ink px-3 py-1 font-display text-xs font-bold uppercase tracking-wide">
+            <span className="inline-block mb-4 rounded-full bg-emerald-400 text-night px-3 py-1 font-display text-xs font-bold uppercase tracking-wide">
               ✓ {copy.badge}
             </span>
           )}

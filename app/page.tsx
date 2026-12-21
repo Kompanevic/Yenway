@@ -3,10 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
-import { REGION_LIST } from "@/lib/regions";
+import { REGION_LIST, REGIONS } from "@/lib/regions";
 import { MANAGER_TELEGRAM } from "@/lib/pricing";
 import Flag from "@/components/Flag";
 import BoughtStrip from "@/components/BoughtStrip";
+import DeliveryGlobe from "@/components/DeliveryGlobe";
+import ScrollWords from "@/components/ScrollWords";
+import { rememberPhoto } from "@/lib/photo-flight";
 import { plural } from "@/lib/plural";
 import type { RegionKey } from "@/lib/regions";
 
@@ -81,6 +84,22 @@ export default function Home() {
       .then((data) => setLatest(data.items ?? []))
       .catch(() => {});
   }, []);
+
+  // Маршрут на глобусе: сам сменяется раз в 5 секунд, пока страну не выбрали.
+  const [route, setRoute] = useState<RegionKey>("japan");
+  const [picked, setPicked] = useState(false);
+  useEffect(() => {
+    if (picked || reduceMotion) return;
+    const t = setInterval(
+      () => setRoute((r) => REGION_LIST[(REGION_LIST.findIndex((x) => x.key === r) + 1) % REGION_LIST.length].key),
+      5000
+    );
+    return () => clearInterval(t);
+  }, [picked, reduceMotion]);
+  const pick = (key: RegionKey) => {
+    setPicked(true);
+    setRoute(key);
+  };
 
   useEffect(() => {
     fetch("/api/reviews")
@@ -181,16 +200,55 @@ export default function Home() {
       <BoughtStrip />
 
       <div className="max-w-7xl mx-auto px-6">
-        <section className="py-24">
-          <motion.h2
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "-80px" }}
-            transition={{ duration: 0.6 }}
-            className="font-display text-2xl sm:text-4xl font-bold break-words mb-10"
-          >
-            Откуда заказываем
-          </motion.h2>
+        <section className="pt-28 sm:pt-40">
+          <ScrollWords
+            text="Вы находите вещь. Мы выкупаем её, страхуем и привозим к вам — из Японии, Кореи, Китая, Европы и США."
+            className="font-display text-3xl sm:text-5xl lg:text-6xl font-bold leading-[1.12] tracking-tight max-w-5xl"
+          />
+        </section>
+
+        <section className="pt-24 sm:pt-32 pb-24">
+          <div className="grid lg:grid-cols-[1fr,1.15fr] items-center gap-8 lg:gap-4 mb-12">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: "-80px" }}
+              transition={{ duration: 0.6 }}
+            >
+              <h2 className="font-display text-3xl sm:text-5xl font-bold break-words">Откуда заказываем</h2>
+              <div className="mt-8 flex flex-wrap gap-2">
+                {REGION_LIST.map((r) => (
+                  <button
+                    key={r.key}
+                    type="button"
+                    aria-pressed={route === r.key}
+                    onClick={() => pick(r.key)}
+                    className={`relative rounded-full border px-4 py-2.5 font-display text-sm transition-colors duration-300 ${
+                      route === r.key ? "border-transparent text-ink" : "border-line text-white/70 hover:text-white hover:border-white/40"
+                    }`}
+                  >
+                    {route === r.key && (
+                      <motion.span layoutId="route-pill" className="absolute -inset-px rounded-full bg-accent" transition={{ type: "spring", stiffness: 420, damping: 36 }} />
+                    )}
+                    <span className="relative flex items-center gap-2">
+                      <Flag region={r.key} className="w-[1.35em] h-[0.9em] rounded-[2px] shrink-0" />
+                      {r.name}
+                    </span>
+                  </button>
+                ))}
+              </div>
+              <motion.p
+                key={route}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+                className="mt-6 text-white/50 text-lg max-w-md min-h-[3.5em]"
+              >
+                {REGIONS[route].tagline}
+              </motion.p>
+            </motion.div>
+            <DeliveryGlobe region={route} className="w-full max-w-[620px] mx-auto" />
+          </div>
           <motion.div
             initial="hidden"
             whileInView="show"
@@ -203,6 +261,7 @@ export default function Home() {
                 key={r.key}
                 variants={fadeUp}
                 whileHover={{ y: -6 }}
+                onPointerEnter={(e) => e.pointerType === "mouse" && pick(r.key)}
                 className="group relative isolate overflow-hidden h-full rounded-3xl bg-panel border border-line p-7 transition-colors hover:border-accent/50"
               >
                 {/* При наведении фон карточки — сильно размытый флаг страны */}
@@ -287,8 +346,8 @@ export default function Home() {
             >
               {latest.map((item) => (
                 <motion.div key={item.id} variants={fadeUp}>
-                  <Link href={`/preorder/${item.id}`} className="group block">
-                    <div className="relative aspect-square rounded-2xl sm:rounded-3xl overflow-hidden border border-line bg-panel transition-[border-color,box-shadow] duration-300 group-hover:border-white/30 group-hover:shadow-[0_12px_40px_-12px_rgba(255,255,255,0.18)]">
+                  <Link href={`/preorder/${item.id}`} onClick={(e) => rememberPhoto(e, item.id)} className="group block">
+                    <div className="relative aspect-square rounded-2xl sm:rounded-3xl overflow-hidden border border-line bg-panel transition-[border-color,box-shadow] duration-300 group-hover:border-white/30 group-hover:shadow-[0_12px_40px_-12px_rgb(var(--fg)/0.18)]">
                       {item.region && (
                         <Flag region={item.region} className="absolute top-2.5 left-2.5 z-10 w-7 h-[18.67px] rounded-[3px] shadow-md ring-1 ring-black/20" />
                       )}

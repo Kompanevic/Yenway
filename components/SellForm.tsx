@@ -174,7 +174,7 @@ export default function SellForm() {
             <button key={p.url} type="button" onClick={() => setPhotos((prev) => prev.filter((_, j) => j !== i))} className="relative">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={p.url} alt="" className="w-24 h-24 rounded-2xl object-cover border border-line" />
-              <span className="absolute top-1 right-1 rounded-full bg-black/70 px-1.5 text-xs">✕</span>
+              <span data-theme="dark" className="text-white absolute top-1 right-1 rounded-full bg-black/70 px-1.5 text-xs">✕</span>
             </button>
           ))}
           {photos.length < MAX_LISTING_PHOTOS && (
