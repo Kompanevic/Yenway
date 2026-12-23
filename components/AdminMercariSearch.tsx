@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { downscaleImage } from "@/lib/image";
 import { EXCHANGE_RATES } from "@/lib/pricing";
 import { CLOTHING_SIZES, MERCARI_TYPES, SHOE_SIZES, SHOE_TYPES } from "@/lib/mercari-types";
@@ -40,6 +40,9 @@ export default function AdminMercariSearch() {
   // Поиск по фото: сама картинка и что про неё сказала нейросеть.
   const [photo, setPhoto] = useState<{ file: File; url: string } | null>(null);
   const [photoNote, setPhotoNote] = useState<string | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const resultsRef = useRef<HTMLDivElement>(null);
 
   // Прошлый набор брендов и типов — чтобы не вбивать заново.
   useEffect(() => {
@@ -105,22 +108,36 @@ export default function AdminMercariSearch() {
     }
   }
 
-  async function attach(files: FileList | null) {
-    const f = files?.[0];
-    if (!f) return;
-    const file = await downscaleImage(f, 1200, 0.85);
+  // Прикрепили (выбрали, перетащили или вставили из буфера) — сразу ищем.
+  async function attach(files: FileList | null | undefined) {
+    const f = Array.from(files ?? []).find((x) => x.type.startsWith("image/") || /\.(heic|heif)$/i.test(x.name));
+    if (!f || loading) return;
+    const file = await downscaleImage(f, 1000, 0.85);
+    if (photo) URL.revokeObjectURL(photo.url);
     setPhoto({ file, url: URL.createObjectURL(file) });
+    runPhoto(file);
   }
 
-  async function runPhoto() {
-    if (!photo) return;
+  // Ctrl+V с картинкой в любом месте страницы.
+  const attachRef = useRef(attach);
+  attachRef.current = attach;
+  useEffect(() => {
+    const paste = (e: ClipboardEvent) => {
+      if (e.clipboardData?.files.length) attachRef.current(e.clipboardData.files);
+    };
+    window.addEventListener("paste", paste);
+    return () => window.removeEventListener("paste", paste);
+  }, []);
+
+  async function runPhoto(file: File) {
     setError(null);
+    setPhotoError(null);
     setPhotoNote(null);
     setLoading(true);
     setPicked(new Set());
     try {
       const body = new FormData();
-      body.append("photo", photo.file);
+      body.append("photo", file);
       if (minJPY) body.append("minPriceJPY", String(minJPY));
       if (maxJPY) body.append("maxPriceJPY", String(maxJPY));
       body.append("limit", String(limit));
@@ -132,8 +149,9 @@ export default function AdminMercariSearch() {
       if (!res.ok) throw new Error(d.error ?? "Поиск по фото не удался");
       setGroups(d.results);
       setPhotoNote(d.description ? `Похоже на: ${d.description}` : null);
+      setTimeout(() => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Ошибка");
+      setPhotoError(e instanceof Error ? e.message : "Ошибка");
     } finally {
       setLoading(false);
     }
@@ -162,7 +180,19 @@ export default function AdminMercariSearch() {
       <p className="text-sm text-white/40 mb-5">Бренды × типы вещей одним поиском: свежие объявления в продаже, не дороже указанной цены.</p>
 
       <div className="space-y-5">
-        <div className="rounded-2xl border border-line p-4">
+        <div
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDragging(false);
+            attach(e.dataTransfer.files);
+          }}
+          className={`rounded-2xl border p-4 transition-colors ${dragging ? "border-accent bg-white/5" : "border-line"}`}
+        >
           <label className={label}>По фото</label>
           <div className="flex items-center gap-3">
             {photo ? (
@@ -187,13 +217,14 @@ export default function AdminMercariSearch() {
             <div className="min-w-0 flex-1">
               <button
                 type="button"
-                onClick={runPhoto}
+                onClick={() => photo && runPhoto(photo.file)}
                 disabled={!photo || loading}
                 className="w-full font-display rounded-full border border-accent text-accent py-2.5 text-sm font-semibold disabled:opacity-40"
               >
-                {loading && photo ? "Ищем по фото…" : "Найти по фото"}
+                {loading && photo ? "Ищем…" : photo ? "Найти ещё раз" : "Найти по фото"}
               </button>
-              <p className="mt-1.5 text-[11px] text-white/35">Нейросеть определит вещь и поищет её на Mercari. Цена и размер — из фильтров ниже.</p>
+              <p className="mt-1.5 text-[11px] text-white/35">Прикрепите, перетащите или вставьте фото (Ctrl+V) — Mercari покажет похожие вещи в продаже. Цена и размер — из фильтров ниже.</p>
+              {photoError && <p className="mt-1.5 text-sm text-red-400">{photoError}</p>}
             </div>
           </div>
         </div>
@@ -292,7 +323,7 @@ export default function AdminMercariSearch() {
       </div>
 
       {groups && (
-        <div className="mt-8">
+        <div ref={resultsRef} className="mt-8 scroll-mt-24">
           <div className="flex flex-wrap items-center gap-2 mb-4">
             <span className="text-sm text-white/50 mr-auto">
               Найдено: {all.length}
@@ -314,7 +345,7 @@ export default function AdminMercariSearch() {
               <div key={g.keyword}>
                 <h3 className="font-display text-sm font-semibold mb-3">
                   {g.brand} · {g.type} <span className="text-white/40 font-normal">({g.items.length})</span>
-                  {g.keyword !== "lens" && <a
+                  {g.keyword !== "lens" && g.keyword !== "photo" && <a
                     href={`https://jp.mercari.com/search?keyword=${encodeURIComponent(g.keyword)}&status=on_sale${sort !== "new" ? `&sort=price&order=${sort === "price_asc" ? "asc" : "desc"}` : ""}${minJPY ? `&price_min=${minJPY}` : ""}${maxJPY ? `&price_max=${maxJPY}` : ""}`}
                     target="_blank"
                     rel="noopener noreferrer"

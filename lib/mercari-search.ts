@@ -6,6 +6,7 @@ import { normalizeSize } from "./mercari-types";
 // подписывается DPoP-токеном (ES256) — ключ генерируем сами, аккаунт не нужен.
 
 const SEARCH_URL = "https://api.mercari.jp/v2/entities:search";
+const IMAGE_SEARCH_URL = "https://api.mercari.jp/v2/entities:imageSearch";
 
 let key: { privateKey: KeyObject; jwk: { crv: string; kty: string; x: string; y: string } } | null = null;
 
@@ -41,7 +42,7 @@ export interface MercariItem {
 
 
 type Size = { name?: string } | undefined;
-type RawItem = { id: string; name: string; price: string | number; thumbnails?: string[]; itemSize?: Size; itemSizes?: Size[] };
+type RawItem = { id: string; name: string; status?: string; price: string | number; thumbnails?: string[]; itemSize?: Size; itemSizes?: Size[] };
 
 // Одна страница выдачи (до 120 вещей) и токен следующей.
 export type MercariSort = "new" | "price_asc" | "price_desc";
@@ -60,6 +61,60 @@ const SORT_PARAMS: Record<MercariSort, { sort: string; order: string }> = {
   price_desc: { sort: "SORT_PRICE", order: "ORDER_DESC" }
 };
 
+async function post<T>(url: string, body: unknown): Promise<T> {
+  const res = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      DPoP: dpop(url, "POST"),
+      "X-Platform": "web",
+      Accept: "application/json",
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+    },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(15000)
+  });
+  if (!res.ok) {
+    console.error("mercari:", url, res.status, (await res.text().catch(() => "")).slice(0, 300));
+    throw new Error(`Mercari ответил ${res.status}`);
+  }
+  return (await res.json()) as T;
+}
+
+// Условия поиска: в продаже, в нужных ценах. Общие для поиска по словам и по фото.
+const condition = (keyword: string, price: PriceRange) => ({
+  keyword,
+  excludeKeyword: "",
+  ...SORT_PARAMS[price.sort ?? "new"],
+  status: ["STATUS_ON_SALE"],
+  sizeId: [],
+  categoryId: [],
+  brandId: [],
+  sellerId: [],
+  priceMin: price.min ?? 0,
+  priceMax: price.max ?? 0,
+  itemConditionId: [],
+  shippingPayerId: [],
+  shippingFromArea: [],
+  shippingMethod: [],
+  colorId: [],
+  hasCoupon: false,
+  attributes: [],
+  itemTypes: [],
+  skuIds: []
+});
+
+const sizeOf = (i: RawItem) => i.itemSize?.name ?? i.itemSizes?.[0]?.name ?? null;
+
+const toItem = (i: RawItem): MercariItem => ({
+  size: sizeOf(i),
+  id: i.id,
+  title: i.name,
+  price: Number(i.price) || 0,
+  image: i.thumbnails?.[0] ?? null,
+  link: i.id.startsWith("m") ? `https://jp.mercari.com/item/${i.id}` : `https://jp.mercari.com/shops/product/${i.id}`
+});
+
 async function searchPage(keyword: string, price: PriceRange, pageToken: string, sessionId: string) {
   const body = {
     userId: "",
@@ -68,27 +123,7 @@ async function searchPage(keyword: string, price: PriceRange, pageToken: string,
     searchSessionId: sessionId,
     indexRouting: "INDEX_ROUTING_UNSPECIFIED",
     thumbnailTypes: [],
-    searchCondition: {
-      keyword,
-      excludeKeyword: "",
-      ...SORT_PARAMS[price.sort ?? "new"],
-      status: ["STATUS_ON_SALE"],
-      sizeId: [],
-      categoryId: [],
-      brandId: [],
-      sellerId: [],
-      priceMin: price.min ?? 0,
-      priceMax: price.max ?? 0,
-      itemConditionId: [],
-      shippingPayerId: [],
-      shippingFromArea: [],
-      shippingMethod: [],
-      colorId: [],
-      hasCoupon: false,
-      attributes: [],
-      itemTypes: [],
-      skuIds: []
-    },
+    searchCondition: condition(keyword, price),
     defaultDatasets: ["DATASET_TYPE_MERCARI", "DATASET_TYPE_BEYOND"],
     serviceFrom: "suruga",
     withItemBrand: true,
@@ -97,20 +132,7 @@ async function searchPage(keyword: string, price: PriceRange, pageToken: string,
     withItemSizes: true,
     withShopname: false
   };
-  const res = await fetch(SEARCH_URL, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      DPoP: dpop(SEARCH_URL, "POST"),
-      "X-Platform": "web",
-      Accept: "application/json",
-      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
-    },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(15000)
-  });
-  if (!res.ok) throw new Error(`Mercari ответил ${res.status}`);
-  const data = (await res.json()) as { items?: RawItem[]; meta?: { nextPageToken?: string } };
+  const data = await post<{ items?: RawItem[]; meta?: { nextPageToken?: string } }>(SEARCH_URL, body);
   return { items: data.items ?? [], next: data.meta?.nextPageToken || "" };
 }
 
@@ -125,7 +147,7 @@ export async function searchMercari(
 ): Promise<MercariItem[]> {
   const want = new Set(sizes);
   const sessionId = randomUUID().replace(/-/g, "");
-  const found: { i: RawItem; size: string | null }[] = [];
+  const found: MercariItem[] = [];
   const seen = new Set<string>();
   let token = "";
   for (let page = 0; page < maxPages && found.length < limit; page++) {
@@ -140,24 +162,75 @@ export async function searchMercari(
     for (const i of res.items) {
       if (!i.id || !i.name || seen.has(i.id)) continue;
       seen.add(i.id);
-      const size = i.itemSize?.name ?? i.itemSizes?.[0]?.name ?? null;
       if (want.size) {
-        const n = normalizeSize(size);
+        const n = normalizeSize(sizeOf(i));
         if (!(n === "free" || (n != null && want.has(n)))) continue;
       }
-      found.push({ i, size });
+      found.push(toItem(i));
     }
     if (!res.next) break;
     token = res.next;
   }
-  return found
-    .slice(0, limit)
-    .map(({ i, size }) => ({
-      size,
-      id: i.id,
-      title: i.name,
-      price: Number(i.price) || 0,
-      image: i.thumbnails?.[0] ?? null,
-      link: i.id.startsWith("m") ? `https://jp.mercari.com/item/${i.id}` : `https://jp.mercari.com/shops/product/${i.id}`
-    }));
+  return found.slice(0, limit);
+}
+
+const IMAGE_PAGE = 30;
+
+// Поиск по фото самого Mercari (как камера в приложении): вещи в продаже, похожие
+// на снимок, — самые похожие первыми. Ключи и аккаунт не нужны.
+export async function searchMercariByImage(
+  photo: Buffer,
+  price: PriceRange,
+  limit: number,
+  clothing: string[] = [],
+  shoes: string[] = []
+): Promise<MercariItem[]> {
+  const sessionId = randomUUID().replace(/-/g, "");
+  const searchCondition = { ...condition("", price), sort: "SORT_SIMILARITY" };
+  // Что на фото, заранее неизвестно: отсеиваем только вещи с заведомо другим размером,
+  // причём одежду — по размерам одежды, а обувь — по сантиметрам.
+  const fits = (i: RawItem) => {
+    const n = normalizeSize(sizeOf(i));
+    if (!n || n === "free") return true;
+    const want = /^\d/.test(n) ? shoes : clothing;
+    return !want.length || want.includes(n);
+  };
+  const maxPages = limit === Infinity ? 6 : Math.min(6, Math.ceil(limit / IMAGE_PAGE) + (clothing.length || shoes.length ? 2 : 0));
+  const found: MercariItem[] = [];
+  const seen = new Set<string>();
+  let token = "";
+  let imageId = "";
+  for (let page = 0; page < maxPages && found.length < limit; page++) {
+    let res;
+    try {
+      res = await post<{ items?: RawItem[]; nextPageToken?: string; image?: { id?: string } }>(IMAGE_SEARCH_URL, {
+        userId: "",
+        searchSessionId: sessionId,
+        pageSize: IMAGE_PAGE,
+        config: { responseToggles: ["WITH_FILTERING", "WITH_CATEGORY_FACETS_SUGGEST"] },
+        // Фото отправляем один раз, дальше листаем по его номеру.
+        imageSearchCondition: { searchCondition, ...(imageId ? { imageId } : { photoBinary: photo.toString("base64") }) },
+        pageToken: token
+      });
+    } catch (e) {
+      if (page === 0) throw e;
+      break;
+    }
+    for (const i of res.items ?? []) {
+      if (!i.id || !i.name || seen.has(i.id)) continue;
+      seen.add(i.id);
+      const cost = Number(i.price) || 0;
+      if ((price.min && cost < price.min) || (price.max && cost > price.max)) continue;
+      if ((i.status && !/ON_SALE$/.test(i.status)) || !fits(i)) continue;
+      found.push(toItem(i));
+    }
+    imageId = res.image?.id ?? "";
+    token = res.nextPageToken ?? "";
+    if (!token || !imageId) break;
+  }
+  const items = found.slice(0, limit);
+  // По сходству сортирует сам Mercari; цену упорядочиваем уже среди похожих.
+  if (price.sort === "price_asc") items.sort((a, b) => a.price - b.price);
+  if (price.sort === "price_desc") items.sort((a, b) => b.price - a.price);
+  return items;
 }

@@ -109,7 +109,7 @@ export interface Identified {
 // на английском, японском и китайском.
 export async function identify(data: Buffer, type: string): Promise<Identified | null> {
   if (!process.env.ANTHROPIC_API_KEY) return null;
-  const client = new Anthropic();
+  const client = new Anthropic({ timeout: 25000, maxRetries: 1 });
   try {
     const res = await client.messages.create({
       model: "claude-opus-5-5",
