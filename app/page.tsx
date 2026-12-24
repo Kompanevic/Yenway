@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { motion, useMotionValueEvent, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { REGION_LIST, REGIONS } from "@/lib/regions";
 import { MANAGER_TELEGRAM } from "@/lib/pricing";
 import Flag from "@/components/Flag";
@@ -11,6 +11,7 @@ import DeliveryGlobe from "@/components/DeliveryGlobe";
 import DotScene from "@/components/DotScene";
 import HowItWorks from "@/components/HowItWorks";
 import LinkSearch from "@/components/LinkSearch";
+import RunwayDots from "@/components/RunwayDots";
 import ScrollWords from "@/components/ScrollWords";
 import TeamTalk from "@/components/TeamTalk";
 import { rememberPhoto } from "@/lib/photo-flight";
@@ -74,19 +75,11 @@ export default function Home() {
   const reduceMotion = useReducedMotion();
   // Первый экран закреплён: пока на него наезжает следующая панель, он
   // отодвигается вглубь, скругляется и темнеет.
-  const video = useRef<HTMLVideoElement>(null);
   const { scrollY } = useScroll();
   const heroScale = useTransform(scrollY, [0, 800], [1, 0.9]);
   const heroRadius = useTransform(scrollY, [0, 300], [0, 40]);
   const heroShade = useTransform(scrollY, [0, 800], [0, 0.75]);
   const textY = useTransform(scrollY, [0, 800], [0, -90]);
-  // Видео под панелью не видно — не тратим батарею.
-  useMotionValueEvent(scrollY, "change", (y) => {
-    const v = video.current;
-    if (!v) return;
-    if (y > window.innerHeight && !v.paused) v.pause();
-    else if (y <= window.innerHeight && v.paused) v.play().catch(() => {});
-  });
   const [reviews, setReviews] = useState<{ average: number; count: number }>({ average: 0, count: 0 });
 
   // Последние 6 вещей «под заказ» — обновляются вместе с лентой.
@@ -129,34 +122,22 @@ export default function Home() {
             className="relative isolate h-full overflow-hidden"
             style={reduceMotion ? undefined : { scale: heroScale, borderRadius: heroRadius }}
           >
-            <motion.video
-              ref={video}
-              className="absolute inset-0 -z-10 w-full h-full object-cover opacity-75"
-              initial={{ scale: 1.15 }}
-              animate={{ scale: 1 }}
-              transition={{ duration: 6, ease: "easeOut" }}
-              autoPlay
-              muted
-              loop
-              playsInline
-              poster="/hero-poster.jpg"
-            >
-              <source src="/hero-bg-v2.mp4" type="video/mp4" />
-            </motion.video>
-            <div className="absolute inset-0 -z-10 bg-gradient-to-t from-ink via-ink/55 to-ink/10" />
+            <RunwayDots className="absolute inset-0 -z-10" />
+            {/* Под текстом темнее: на телефоне — снизу, на компьютере — слева */}
+            <div className="absolute inset-0 -z-10 bg-gradient-to-t from-ink from-[18%] via-ink/70 via-[42%] to-transparent to-[62%] lg:bg-gradient-to-r lg:from-ink/80 lg:from-[30%] lg:via-ink/30 lg:via-[52%] lg:to-[64%]" />
 
             <motion.div className="h-full max-w-7xl mx-auto px-5 sm:px-6 pb-8 sm:pb-14 flex flex-col justify-end" style={reduceMotion ? undefined : { y: textY }}>
               <motion.div initial="hidden" animate="show" variants={stagger}>
                 <motion.h1
                   variants={words}
-                  className="font-display text-[clamp(2rem,9.2vw,3.2rem)] sm:text-7xl lg:text-[6.6rem] font-bold leading-[0.95] tracking-tight"
+                  className="font-display text-[clamp(2rem,9.2vw,3.2rem)] sm:text-6xl lg:text-[clamp(3.6rem,5.4vw,5.6rem)] font-bold leading-[0.95] tracking-tight lg:max-w-[56%]"
                 >
                   <Words text="Оригинальные бренды" />{" "}
                   <span className="text-white/50">
                     <Words text="со всего мира" />
                   </span>
                 </motion.h1>
-                <div className="mt-7 sm:mt-10 grid lg:grid-cols-[1.15fr,1fr] items-end gap-5 lg:gap-12 [&>*]:min-w-0">
+                <div className="mt-7 sm:mt-8 grid gap-6 max-w-xl [&>*]:min-w-0">
                   <motion.div variants={fadeUp}>
                     <LinkSearch />
                     <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-white/70 pl-1">
@@ -173,7 +154,7 @@ export default function Home() {
                       )}
                     </div>
                   </motion.div>
-                  <motion.p variants={fadeUp} className="hidden sm:block text-lg text-white/60 max-w-md">
+                  <motion.p variants={fadeUp} className="hidden sm:block order-first text-lg text-white/60 max-w-md">
                     Вставьте ссылку на вещь из Японии, Европы, США, Китая или Кореи — покажем фото и посчитаем стоимость.
                   </motion.p>
                 </div>
