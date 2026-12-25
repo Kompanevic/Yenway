@@ -61,16 +61,17 @@ const SORT_PARAMS: Record<MercariSort, { sort: string; order: string }> = {
   price_desc: { sort: "SORT_PRICE", order: "ORDER_DESC" }
 };
 
+const headers = (url: string, method: string) => ({
+  DPoP: dpop(url, method),
+  "X-Platform": "web",
+  Accept: "application/json",
+  "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+});
+
 async function post<T>(url: string, body: unknown): Promise<T> {
   const res = await fetch(url, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      DPoP: dpop(url, "POST"),
-      "X-Platform": "web",
-      Accept: "application/json",
-      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
-    },
+    headers: { "Content-Type": "application/json", ...headers(url, "POST") },
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(15000)
   });
@@ -233,4 +234,63 @@ export async function searchMercariByImage(
   if (price.sort === "price_asc") items.sort((a, b) => a.price - b.price);
   if (price.sort === "price_desc") items.sort((a, b) => b.price - a.price);
   return items;
+}
+
+// Подписывается адрес без параметров.
+async function get<T>(url: string, query = ""): Promise<T> {
+  const res = await fetch(url + query, { headers: headers(url, "GET"), signal: AbortSignal.timeout(8000) });
+  if (!res.ok) throw new Error(`Mercari ответил ${res.status}`);
+  return (await res.json()) as T;
+}
+
+export interface MercariDetails {
+  title: string;
+  description: string;
+  price: number;
+  image: string | null;
+  // Как на площадке, по-японски; размер может быть не указан.
+  condition: string | null;
+  size: string | null;
+}
+
+// Одна вещь по ссылке. В самой странице Mercari размера нет — браузер
+// догружает его отсюда. null — ссылка не на вещь японского Mercari.
+export async function fetchMercariItem(url: string): Promise<MercariDetails | null> {
+  const u = new URL(url);
+  if (!/^(jp|item)\.mercari\.com$/.test(u.hostname)) return null;
+
+  const id = u.pathname.match(/\/(m\d{6,})(?:\/|$)/)?.[1];
+  if (id) {
+    const { data } = await get<{
+      data: { name: string; description?: string; price: number; photos?: string[]; item_condition?: Size; item_size?: Size };
+    }>("https://api.mercari.jp/items/get", `?id=${id}`);
+    return {
+      title: data.name,
+      description: data.description ?? "",
+      price: Number(data.price) || 0,
+      image: data.photos?.[0] ?? null,
+      condition: data.item_condition?.name ?? null,
+      size: data.item_size?.name || null
+    };
+  }
+
+  // Магазины (Mercari Shops): размер — у вариантов товара.
+  const product = u.pathname.match(/\/shops\/product\/(\w+)/)?.[1];
+  if (!product) return null;
+  const p = await get<{
+    displayName: string;
+    price: string;
+    productDetail?: { photos?: string[]; description?: string; condition?: { displayName?: string }; variants?: { size?: string }[] };
+  }>(`https://api.mercari.jp/v1/marketplaces/shops/products/${product}`, "?view=FULL&imageType=JPEG");
+  const d = p.productDetail;
+  const sizes = [...new Set((d?.variants ?? []).map((v) => v.size).filter(Boolean))];
+  return {
+    title: p.displayName,
+    description: d?.description ?? "",
+    price: Number(p.price) || 0,
+    image: d?.photos?.[0] ?? null,
+    condition: d?.condition?.displayName ?? null,
+    // Несколько размеров на выбор — какой нужен, решает человек.
+    size: sizes.length === 1 ? sizes[0]! : null
+  };
 }

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { fetchItemInfo } from "@/lib/item-info";
+import { fetchItemInfo } from "@/lib/fetch-item-info";
 import { marketplaceItemUrl } from "@/lib/marketplaces";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { tgUserFrom } from "@/lib/tg-auth";

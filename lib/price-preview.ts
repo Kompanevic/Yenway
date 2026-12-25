@@ -1,4 +1,5 @@
-import { fetchItemInfo, regionFromUrl } from "./item-info";
+import { fetchItemInfo } from "./fetch-item-info";
+import { regionFromUrl } from "./item-info";
 import { fetchLinkPreview } from "./og";
 import type { Currency } from "./pricing";
 

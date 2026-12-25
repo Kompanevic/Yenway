@@ -12,7 +12,7 @@ export interface ItemInfo {
   fetchError?: string | null;
 }
 
-const EMPTY: ItemInfo = {
+export const EMPTY: ItemInfo = {
   title: null,
   image: null,
   description: null,
@@ -120,7 +120,7 @@ function enCondition(v: string): string {
   return v;
 }
 
-function detectCondition(text: string): string | null {
+export function detectCondition(text: string): string | null {
   const labelled = text.match(/(?:商品の状態|状態|Condition|Состояние)\s*[:：]?\s*([^\n]{0,60})/i)?.[1] ?? "";
   for (const [jp, ru] of JP_CONDITIONS) if (labelled.includes(jp)) return ru;
   // Без подписи доверяем, только если на странице ровно одно состояние
@@ -138,13 +138,32 @@ function detectCondition(text: string): string | null {
   return en ? enCondition(en) : null;
 }
 
-function detectSize(text: string): string | null {
-  const m = text.match(/(?:サイズ|Size|Размер|尺码|尺碼|사이즈)\s*[:：]?\s*([A-Za-z0-9./½-]{1,12}(?:\s?(?:cm|см|US|EU|UK|JP))?)/i);
-  const v = m?.[1]?.trim();
-  if (!v || /^(表|chart|guide)$/i.test(v)) return null;
-  return v;
+// Размер как пишем его сами: «XL(LL)» → «XL», «27.5cm» → «27.5 см», «FREE SIZE» → «One size».
+// Прочерки и «не указан» — это не размер.
+export function cleanSize(raw: string | null | undefined): string | null {
+  const s = (raw ?? "").normalize("NFKC").trim();
+  if (/^(free( ?size)?|フリー(サイズ)?|one ?size|os)$/i.test(s)) return "One size";
+  if (!/[0-9a-z]/i.test(s)) return null;
+  const v = s.replace(/\s*\(.*$/, "").replace(/\s*(以上|以下)$/, "").replace(/(\d)(?:\.0)?\s*cm$/i, "$1 см");
+  const jp: Record<string, string> = { SS: "XS", LL: "XL", "3L": "XXL", "2XL": "XXL", "3XL": "XXXL", "4L": "XXXL" };
+  return jp[v.toUpperCase()] ?? v;
 }
 
+// Размер из текста страницы: «サイズ：約 29.0cm», «表記サイズ【 S », «Size M».
+export function detectSize(raw: string): string | null {
+  const text = raw.normalize("NFKC");
+  // «Mサイズ» — размер стоит перед словом.
+  const before = text.match(/(?<![a-z0-9'’.])([2-5]?X{0,3}[SML]|SS|LL|[2-5]L|\d{2}(?:\.\d)?\s?cm)サイズ(?!感|表)/i)?.[1];
+  if (before) return cleanSize(before.toUpperCase());
+  const found = text.matchAll(
+    /(?:サイズ|(?<![a-z-])Size(?![a-z])|Размер|尺码|尺碼|사이즈)[\s:【\[「(約]*((?:FREE|フリー)(?:\s?(?:SIZE|サイズ))?|[A-Za-z0-9][A-Za-z0-9./½-]{0,11}(?:\s?(?:cm|см|US|EU|UK|JP)(?![a-z]))?)/gi
+  );
+  for (const [, v] of found) {
+    // Длинные числа — это артикул или год, а не размер.
+    if (!/^(chart|guide|table|info|id|cm|\d{4,})$/i.test(v)) return cleanSize(v);
+  }
+  return null;
+}
 
 // Страна товара по ссылке — для флажка у старых объявлений «под заказ».
 export function regionFromUrl(url: string | undefined): RegionKey | undefined {
@@ -156,7 +175,7 @@ export function regionFromUrl(url: string | undefined): RegionKey | undefined {
   }
 }
 
-function currencyFromHost(host: string): Currency | null {
+export function currencyFromHost(host: string): Currency | null {
   if (/mercari|rakuten|zozo|yahoo\.co\.jp|\.jp$/.test(host)) return "JPY";
   if (/taobao|tmall|1688|dewu|95fen|goofish|xianyu|\.cn$/.test(host)) return "CNY";
   if (/coupang|musinsa|naver|gmarket|29cm|\.kr$/.test(host)) return "KRW";
@@ -178,7 +197,7 @@ function parsePrice(v: string | null): number | null {
 
 // Объявление внутри JSON (Next.js __NEXT_DATA__ или API площадки): ищем
 // ближайший к корню объект, похожий на лот — с названием, ценой и фото/размером.
-function findListing(root: unknown): Json | null {
+export function findListing(root: unknown): Json | null {
   const queue: unknown[] = [root];
   for (let seen = 0; queue.length && seen < 20000; seen++) {
     const node = queue.shift();
@@ -200,7 +219,7 @@ function findListing(root: unknown): Json | null {
   return null;
 }
 
-function listingInfo(o: Json, pageUrl: string): Partial<ItemInfo> {
+export function listingInfo(o: Json, pageUrl: string): Partial<ItemInfo> {
   const designers = Array.isArray(o.designers)
     ? o.designers.map((d) => str((d as Json)?.name)).filter(Boolean).join(" × ")
     : "";
@@ -217,14 +236,14 @@ function listingInfo(o: Json, pageUrl: string): Partial<ItemInfo> {
     image,
     description: str(o.description),
     price: parsePrice(str(o.price)),
-    size: str(o.size),
+    size: cleanSize(str(o.size)),
     condition: condition ? enCondition(condition) : null
   };
 }
 
 // Структурированные размер/состояние/название из лота надёжнее догадок по тексту;
 // цену, фото и описание оставляем из JSON-LD/метатегов, если они уже есть.
-function mergeListing(base: ItemInfo, l: Partial<ItemInfo>): ItemInfo {
+export function mergeListing(base: ItemInfo, l: Partial<ItemInfo>): ItemInfo {
   return {
     ...base,
     title: l.title ?? base.title,
@@ -293,45 +312,6 @@ export function parseItemHtml(html: string, pageUrl: string): ItemInfo {
       if (listing) return mergeListing(info, listingInfo(listing, pageUrl));
     } catch {
       // битый JSON — остаёмся с тем, что нашли в метатегах
-    }
-  }
-  return info;
-}
-
-const BROWSER_HEADERS = {
-  "User-Agent":
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
-  "Accept-Language": "ja,en-US;q=0.9,en;q=0.8,ru;q=0.7",
-  "Upgrade-Insecure-Requests": "1",
-  "Sec-Fetch-Dest": "document",
-  "Sec-Fetch-Mode": "navigate",
-  "Sec-Fetch-Site": "none"
-};
-
-function get(url: string, accept: string, ms: number): Promise<Response> {
-  return fetch(url, { signal: AbortSignal.timeout(ms), headers: { ...BROWSER_HEADERS, Accept: accept } });
-}
-
-export async function fetchItemInfo(url: string): Promise<ItemInfo> {
-  const u = new URL(url);
-  let info: ItemInfo = { ...EMPTY, currency: currencyFromHost(u.hostname), fetchError: null };
-  try {
-    const res = await get(url, "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8", 8000);
-    if (res.ok) info = { ...parseItemHtml(await res.text(), res.url || url), fetchError: null };
-    else info.fetchError = `ошибка ${res.status}`;
-  } catch (e) {
-    info.fetchError = e instanceof Error && e.name === "TimeoutError" ? "сайт не ответил за 8 секунд" : "сайт недоступен";
-  }
-
-  // Grailed часто не отдаёт страницу серверу — у него есть JSON по номеру лота.
-  const listingId = u.pathname.match(/\/listings\/(\d+)/)?.[1];
-  if (listingId && (!info.title || !info.image || !info.size)) {
-    try {
-      const res = await get(`${u.origin}/api/listings/${listingId}`, "application/json", 6000);
-      const listing = res.ok ? findListing(await res.json()) : null;
-      if (listing) info = { ...mergeListing(info, listingInfo(listing, url)), fetchError: null };
-    } catch {
-      // оставляем то, что есть, вместе с причиной ошибки страницы
     }
   }
   return info;

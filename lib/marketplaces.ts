@@ -3,7 +3,7 @@ import { regionFromUrl } from "./item-info";
 // Что сервер готов открывать по просьбе клиентов мини-аппа: только страницы
 // известных площадок и их серверы картинок (не открытый прокси).
 const IMAGE_HOSTS =
-  /(^|\.)(mercdn\.net|mercari\.com|rakuten\.co\.jp|r10s\.jp|imgz\.jp|zozo\.jp|yimg\.jp|yahoo\.co\.jp|grailed\.com|grailedapi\.com|alicdn\.com|taobaocdn\.com|tbcdn\.cn|msscdn\.net|musinsa\.com|coupangcdn\.com|29cm\.co\.kr|kream\.co\.kr|pstatic\.net|dewu\.com|poizon\.com)$/i;
+  /(^|\.)(mercdn\.net|mercari-shops-static\.com|mercari\.com|rakuten\.co\.jp|r10s\.jp|imgz\.jp|zozo\.jp|yimg\.jp|yahoo\.co\.jp|grailed\.com|grailedapi\.com|alicdn\.com|taobaocdn\.com|tbcdn\.cn|msscdn\.net|musinsa\.com|coupangcdn\.com|29cm\.co\.kr|kream\.co\.kr|pstatic\.net|dewu\.com|poizon\.com)$/i;
 
 function parse(raw: string): URL | null {
   try {

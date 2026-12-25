@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAuthed } from "@/lib/admin-auth";
-import { fetchItemInfo } from "@/lib/item-info";
+import { fetchItemInfo } from "@/lib/fetch-item-info";
 
 // Страница + запасной запрос к API площадки могут не уложиться в дефолтные 10 с.
 export const maxDuration = 30;
