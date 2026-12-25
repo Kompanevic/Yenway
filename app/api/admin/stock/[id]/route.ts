@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isAuthed } from "@/lib/admin-auth";
+import { isAuthed, isAuthedOrKey } from "@/lib/admin-auth";
 import { editListing, getListing, kindOf, markChannelPosted, removeListing, setListingKind, setListingStatus, setPayoutPaid } from "@/lib/listings-store";
 import { parseListingEdit, publishSellerListing } from "@/lib/listing-input";
 
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
-  if (!isAuthed(req)) return NextResponse.json({ error: "Не авторизовано" }, { status: 401 });
+  if (!isAuthedOrKey(req)) return NextResponse.json({ error: "Не авторизовано" }, { status: 401 });
   const body = await req.json().catch(() => null);
   // Правка полей объявления
   if (body?.edit) {
@@ -16,6 +16,8 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
       return NextResponse.json({ error: e instanceof Error ? e.message : "Ошибка" }, { status: 400 });
     }
   }
+  // По ключу можно только править поля; выплаты и модерация — из самой админки.
+  if (!isAuthed(req)) return NextResponse.json({ error: "Не авторизовано" }, { status: 401 });
   // Продавцу выплатили заработок
   if (body?.payout === "paid") {
     try {
@@ -54,7 +56,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 }
 
 export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
-  if (!isAuthed(req)) return NextResponse.json({ error: "Не авторизовано" }, { status: 401 });
+  if (!isAuthedOrKey(req)) return NextResponse.json({ error: "Не авторизовано" }, { status: 401 });
   try {
     await removeListing(params.id);
     return NextResponse.json({ ok: true });
