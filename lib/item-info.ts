@@ -138,11 +138,11 @@ export function detectCondition(text: string): string | null {
   return en ? enCondition(en) : null;
 }
 
-// Размер как пишем его сами: «XL(LL)» → «XL», «27.5cm» → «27.5 см», «FREE SIZE» → «One size».
+// Размер как пишем его сами: «XL(LL)» → «XL», «27.5cm» → «27.5 см», «フリー» → «FREE SIZE».
 // Прочерки и «не указан» — это не размер.
 export function cleanSize(raw: string | null | undefined): string | null {
   const s = (raw ?? "").normalize("NFKC").trim();
-  if (/^(free( ?size)?|フリー(サイズ)?|one ?size|os)$/i.test(s)) return "One size";
+  if (/^(free( ?size)?|フリー(サイズ)?|one ?size|os)$/i.test(s)) return "FREE SIZE";
   if (!/[0-9a-z]/i.test(s)) return null;
   const v = s.replace(/\s*\(.*$/, "").replace(/\s*(以上|以下)$/, "").replace(/(\d)(?:\.0)?\s*cm$/i, "$1 см");
   const jp: Record<string, string> = { SS: "XS", LL: "XL", "3L": "XXL", "2XL": "XXL", "3XL": "XXXL", "4L": "XXXL" };
