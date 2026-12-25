@@ -132,10 +132,15 @@ export function parseListingEdit(body: unknown): { ok: true; value: ListingEdit 
 }
 
 const money = (n: number) => `${n.toLocaleString("ru-RU")} ₽`;
-const shortText = (l: ListingInput) => (l.description.length > 500 ? l.description.slice(0, 500) + "…" : l.description);
 
-// Подпись YenWay в конце поста открывает чат с нами.
-const CONTACT_URL = `https://t.me/${MANAGER_TELEGRAM}`;
+// Пост всегда заканчивается нашим ником. В описании по умолчанию он уже есть —
+// тогда второй раз не пишем.
+const CONTACT = `@${MANAGER_TELEGRAM}`;
+function postEnding(l: ListingInput): { text: string; contact: boolean } {
+  const text = l.description.length > 500 ? l.description.slice(0, 500) + "…" : l.description;
+  if (text.trim() === CONTACT) return { text: "", contact: true };
+  return { text, contact: !text.trim().endsWith(CONTACT) };
+}
 
 // Свойства вещи — строки таблицы под фото.
 function postRows(l: ListingInput): [string, string][] {
@@ -149,31 +154,32 @@ function postRows(l: ListingInput): [string, string][] {
 const postTitle = (l: ListingInput) => `✦ ${l.title.toUpperCase()}`;
 
 // Пост для канала (без ника продавца): фото, название в цитате, таблица, цена, описание
-// и подпись YenWay — нажатие открывает чат с нами.
+// и наш ник в конце.
 function postBlocks(l: ListingInput, gallery: RichBlock): RichBlock[] {
   const bold = (text: string) => ({ type: "bold", text });
+  const { text, contact } = postEnding(l);
   const cell = (text: unknown) => ({ text, align: "center", valign: "middle" });
   return [
     gallery,
     { type: "blockquote", blocks: [{ type: "paragraph", text: bold(postTitle(l)) }] },
     { type: "table", is_bordered: true, cells: postRows(l).map(([name, value]) => [cell(name), cell(bold(value))]) },
     { type: "heading", text: money(l.price), size: 3 },
-    ...(l.description ? [{ type: "paragraph", text: shortText(l) }] : []),
-    { type: "paragraph", text: { type: "url", text: bold("YenWay"), url: CONTACT_URL } }
+    ...(text ? [{ type: "paragraph", text }] : []),
+    ...(contact ? [{ type: "paragraph", text: bold(CONTACT) }] : [])
   ];
 }
 
 // Запасной вид — подпись к одному фото: всё жирным.
 export function listingPost(l: ListingInput): string {
   const line = (text: string) => `<b>${escapeHtml(text)}</b>`;
+  const { text, contact } = postEnding(l);
   return [
     `<blockquote>${line(postTitle(l))}</blockquote>`,
     ...postRows(l).map(([name, value]) => line(`${name}: ${value}`)),
     ``,
     line(`Цена: ${money(l.price)}`),
-    ...(l.description ? [``, line(shortText(l))] : []),
-    ``,
-    `<a href="${CONTACT_URL}"><b>YenWay</b></a>`
+    ...(text ? [``, line(text)] : []),
+    ...(contact ? [``, line(CONTACT)] : [])
   ].join("\n");
 }
 
