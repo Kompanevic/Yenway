@@ -59,6 +59,8 @@ export default function ListingForm({
 }) {
   const [sourceUrl, setSourceUrl] = useState("");
   const [photos, setPhotos] = useState<{ file: File; url: string }[]>([]);
+  // Фото, которое сейчас тащат мышкой.
+  const [dragged, setDragged] = useState<number | null>(null);
   const [title, setTitle] = useState("");
   const [size, setSize] = useState("");
   const [price, setPrice] = useState("");
@@ -182,6 +184,16 @@ export default function ListingForm({
     setPhotos((prev) => prev.filter((_, j) => j !== i));
   }
 
+  // Порядок фото = порядок в карусели и на странице вещи; первое — главное.
+  function movePhoto(from: number, to: number) {
+    setPhotos((prev) => {
+      if (from === to || !prev[from] || to < 0 || to >= prev.length) return prev;
+      const next = [...prev];
+      next.splice(to, 0, ...next.splice(from, 1));
+      return next;
+    });
+  }
+
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (photos.length === 0) {
@@ -278,31 +290,81 @@ export default function ListingForm({
 
       <div>
         <span className={label}>Фото</span>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-3">
           {photos.map((p, i) => (
-            <div key={p.url} className="relative w-20 h-20">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={p.url} alt="" className="w-full h-full rounded-xl object-cover border border-line" />
-              {i === 0 && (
-                <span className="absolute bottom-1 left-1 text-[10px] bg-ink/80 rounded px-1">превью</span>
+            <div
+              key={p.url}
+              draggable
+              onDragStart={(e) => {
+                e.dataTransfer.effectAllowed = "move";
+                setDragged(i);
+              }}
+              onDragOver={(e) => {
+                if (dragged !== null) e.preventDefault();
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                if (dragged !== null) movePhoto(dragged, i);
+                setDragged(null);
+              }}
+              onDragEnd={() => setDragged(null)}
+              className={`w-24 ${dragged === i ? "opacity-40" : ""}`}
+            >
+              <div className="relative w-24 h-24">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={p.url}
+                  alt={`Фото ${i + 1}`}
+                  draggable={false}
+                  className={`w-full h-full rounded-xl object-cover border ${i === 0 ? "border-accent ring-1 ring-accent" : "border-line"}`}
+                />
+                <span
+                  className={`absolute bottom-1.5 left-1.5 rounded-lg px-1.5 py-0.5 font-display text-[11px] font-semibold leading-tight ${
+                    i === 0 ? "bg-accent text-ink" : "bg-ink/80 text-white"
+                  }`}
+                >
+                  {i === 0 ? "1 · главное" : i + 1}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => removePhoto(i)}
+                  aria-label={`Убрать фото ${i + 1}`}
+                  className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-ink border border-line text-white/70 text-sm hover:text-red-400"
+                >
+                  ×
+                </button>
+              </div>
+              {photos.length > 1 && (
+                <div className="mt-1.5 grid grid-cols-2 gap-1">
+                  <button
+                    type="button"
+                    onClick={() => movePhoto(i, i - 1)}
+                    disabled={i === 0}
+                    aria-label={`Фото ${i + 1} — раньше`}
+                    className="h-8 rounded-lg border border-line text-sm hover:border-accent disabled:opacity-20"
+                  >
+                    ←
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => movePhoto(i, i + 1)}
+                    disabled={i === photos.length - 1}
+                    aria-label={`Фото ${i + 1} — позже`}
+                    className="h-8 rounded-lg border border-line text-sm hover:border-accent disabled:opacity-20"
+                  >
+                    →
+                  </button>
+                </div>
               )}
-              <button
-                type="button"
-                onClick={() => removePhoto(i)}
-                aria-label="Убрать фото"
-                className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-ink border border-line text-white/70 text-sm hover:text-red-400"
-              >
-                ×
-              </button>
             </div>
           ))}
           {photos.length < MAX_LISTING_PHOTOS && (
-            <label className="w-20 h-20 rounded-xl border border-dashed border-line flex items-center justify-center text-center text-[11px] leading-tight text-white/40 cursor-pointer hover:border-accent px-1">
-              {photos.length === 0 ? "Фото для превью" : "+ ещё фото"}
+            <label className="w-24 h-24 rounded-xl border border-dashed border-line flex items-center justify-center text-center text-[11px] leading-tight text-white/40 cursor-pointer hover:border-accent px-1">
+              {photos.length === 0 ? "Выбрать фото" : "+ ещё фото"}
               <input
                 type="file"
                 accept="image/*"
-                multiple={photos.length > 0}
+                multiple
                 className="hidden"
                 onChange={(e) => {
                   addPhotos(e.target.files);
@@ -313,7 +375,8 @@ export default function ListingForm({
           )}
         </div>
         <p className="mt-2 text-xs text-white/30">
-          Первое фото — превью в ленте, остальные видны на странице вещи. До {MAX_LISTING_PHOTOS} фото.
+          Первое фото — главное: с него начинается пост и оно видно в ленте. Остальные листаются по номерам. Порядок меняется
+          стрелками или перетаскиванием. До {MAX_LISTING_PHOTOS} фото.
         </p>
       </div>
 

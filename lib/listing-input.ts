@@ -138,21 +138,23 @@ const shortText = (l: ListingInput) => (l.description.length > 500 ? l.descripti
 function postRows(l: ListingInput): [string, string][] {
   return [
     ["Размер", l.size],
-    ...(l.condition ? [["Состояние", l.condition] as [string, string]] : []),
-    ...(l.weightKg ? [["Вес", `≈ ${l.weightKg} кг`] as [string, string]] : [])
+    ...(l.condition ? [["Состояние", l.condition] as [string, string]] : [])
   ];
 }
 
-// Пост для канала (без ника продавца): название, фото, таблица, цена, описание
+// Название в посте — капсом, чтобы выделялось.
+const postTitle = (l: ListingInput) => `✦ ${l.title.toUpperCase()}`;
+
+// Пост для канала (без ника продавца): фото, название в цитате, таблица, цена, описание
 // и подпись YenWay — нажатие открывает чат с нами.
 function postBlocks(l: ListingInput, gallery: RichBlock): RichBlock[] {
   const bold = (text: string) => ({ type: "bold", text });
   const cell = (text: unknown) => ({ text, align: "center", valign: "middle" });
   return [
-    { type: "heading", text: l.title, size: 3 },
     gallery,
+    { type: "blockquote", blocks: [{ type: "paragraph", text: bold(postTitle(l)) }] },
     { type: "table", is_bordered: true, cells: postRows(l).map(([name, value]) => [cell(name), cell(bold(value))]) },
-    { type: "blockquote", blocks: [{ type: "paragraph", text: bold(`Цена: ${money(l.price)}`) }] },
+    { type: "heading", text: money(l.price), size: 3 },
     ...(l.description ? [{ type: "paragraph", text: shortText(l) }] : []),
     { type: "paragraph", text: { type: "url", text: bold("YenWay"), url: `https://t.me/${MANAGER_TELEGRAM}` } }
   ];
@@ -162,10 +164,10 @@ function postBlocks(l: ListingInput, gallery: RichBlock): RichBlock[] {
 export function listingPost(l: ListingInput): string {
   const line = (text: string) => `<b>${escapeHtml(text)}</b>`;
   return [
-    line(`✦ ${l.title}`),
-    ...postRows(l).map(([name, value]) => line(`✦ ${name}: ${value}`)),
+    `<blockquote>${line(postTitle(l))}</blockquote>`,
+    ...postRows(l).map(([name, value]) => line(`${name}: ${value}`)),
     ``,
-    `<blockquote>${line(`Цена: ${money(l.price)}`)}</blockquote>`,
+    line(`Цена: ${money(l.price)}`),
     ...(l.description ? [``, line(shortText(l))] : [])
   ].join("\n");
 }
