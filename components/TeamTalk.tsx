@@ -18,7 +18,29 @@ const TALK: { from: 0 | 1; flag: RegionKey; say: string; reply: string; laugh?: 
 // Секунды от начала реплики: говорит первый, летит флаг, отвечает второй, смеются.
 const T = { fly: 0.9, land: 2.5, laugh: 3.9, end: 5.8 };
 
-const LEVELS = 10;
+// Точек ~15 тысяч, поэтому рисует видеокарта: каждая точка — ровный кружок.
+const VERTEX = `
+attribute vec4 dot;
+attribute vec3 tint;
+uniform vec2 size;
+uniform float dpr;
+varying vec4 paint;
+varying float radius;
+void main(){
+  gl_Position = vec4(dot.x / size.x * 2.0 - 1.0, 1.0 - dot.y / size.y * 2.0, 0.0, 1.0);
+  radius = dot.z * dpr;
+  gl_PointSize = radius * 2.0 + 2.0;
+  paint = vec4(tint * dot.w, dot.w);
+}`;
+const FRAGMENT = `
+precision mediump float;
+varying vec4 paint;
+varying float radius;
+void main(){
+  float d = length(gl_PointCoord - 0.5) * (radius * 2.0 + 2.0);
+  gl_FragColor = paint * clamp(radius + 0.5 - d, 0.0, 1.0);
+}`;
+
 const smooth = (a: number, b: number, v: number) => {
   const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
   return t * t * (3 - 2 * t);
@@ -56,8 +78,28 @@ export default function TeamTalk({ className = "" }: { className?: string }) {
 
   useEffect(() => {
     const canvas = ref.current;
-    const ctx = canvas?.getContext("2d");
-    if (!canvas || !ctx) return;
+    const gl = canvas?.getContext("webgl", { premultipliedAlpha: true, antialias: false });
+    if (!canvas || !gl) return;
+    const program = gl.createProgram()!;
+    for (const [type, code] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]] as const) {
+      const shader = gl.createShader(type)!;
+      gl.shaderSource(shader, code);
+      gl.compileShader(shader);
+      gl.attachShader(program, shader);
+    }
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
+    gl.useProgram(program);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    // Точка: x, y, радиус, прозрачность, цвет (3).
+    for (const [name, size, offset] of [["dot", 4, 0], ["tint", 3, 16]] as const) {
+      const at = gl.getAttribLocation(program, name);
+      gl.enableVertexAttribArray(at);
+      gl.vertexAttribPointer(at, size, gl.FLOAT, false, 28, offset);
+    }
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    const uniform = { size: gl.getUniformLocation(program, "size"), dpr: gl.getUniformLocation(program, "dpr") };
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const people = portraits().map((p, k) => ({
       ...p,
@@ -71,7 +113,7 @@ export default function TeamTalk({ className = "" }: { className?: string }) {
     }));
     // Точки внутри открытого рта: верхний ряд — зубы.
     const inside: [number, number][] = [];
-    for (let j = 0; j < 7; j++) for (let i = -7; i <= 7; i++) if ((i / 7.5) ** 2 + ((j - 3) / 4.2) ** 2 < 1) inside.push([i / 7.5, j / 6]);
+    for (let j = 0; j < 10; j++) for (let i = -10; i <= 10; i++) if ((i / 10.5) ** 2 + ((j - 4.5) / 6.1) ** 2 < 1) inside.push([i / 10.5, j / 9]);
 
     let W = 0;
     let H = 0;
@@ -83,9 +125,20 @@ export default function TeamTalk({ className = "" }: { className?: string }) {
     let turn = 0;
     let said = "";
     let light = false;
-    let fg = "255 255 255";
+    let fg = [255, 255, 255];
     const look = { x: 0, y: 0 };
-    const buckets: number[][] = Array.from({ length: LEVELS }, () => []);
+    // Лица, рты (до 300 точек на двоих) и флаг 24×15.
+    const dots = new Float32Array((people.reduce((n, p) => n + p.u.length, 0) + inside.length * 2 + 400) * 7);
+    let used = 0;
+    const dot = (x: number, y: number, r: number, alpha: number, c: number[]) => {
+      dots[used++] = x;
+      dots[used++] = y;
+      dots[used++] = r;
+      dots[used++] = alpha;
+      dots[used++] = c[0] / 255;
+      dots[used++] = c[1] / 255;
+      dots[used++] = c[2] / 255;
+    };
 
     const say = (who: 0 | 1, text: string | null) => {
       const key = text ? `${who}${text}` : "";
@@ -95,34 +148,14 @@ export default function TeamTalk({ className = "" }: { className?: string }) {
     };
 
     const put = (x: number, y: number, l: number, pitch: number, fade: number) => {
-      const a = 0.1 + 0.9 * (light ? 1 - l : l) ** 1.15;
+      // На чёрном тени поднимаем: иначе половина лица проваливается.
+      const a = 0.1 + 0.9 * (light ? (1 - l) ** 1.15 : l ** 0.72);
       const alpha = Math.min(1, (0.16 + a * 0.84) * fade);
       if (alpha < 0.04) return;
-      buckets[Math.min(LEVELS - 1, Math.floor(alpha * LEVELS))].push(x, y, pitch * (0.17 + 0.33 * a));
+      dot(x, y, pitch * (0.17 + 0.33 * a), alpha, fg);
     };
-    const flush = (color: string) => {
-      buckets.forEach((b, i) => {
-        if (!b.length) return;
-        ctx.fillStyle = `rgb(${color} / ${(i + 1) / LEVELS})`;
-        ctx.beginPath();
-        for (let j = 0; j < b.length; j += 3) {
-          const r = b[j + 2];
-          // Мелкие точки (телефон) — квадратиками: на вид то же, но быстрее.
-          if (r < 1) ctx.rect(b[j] - r * 0.9, b[j + 1] - r * 0.9, r * 1.8, r * 1.8);
-          else {
-            ctx.moveTo(b[j] + r, b[j + 1]);
-            ctx.arc(b[j], b[j + 1], r, 0, 6.3);
-          }
-        }
-        ctx.fill();
-        b.length = 0;
-      });
-    };
-
     const draw = (now: number, dt: number) => {
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, W, H);
+      used = 0;
       const time = now / 1000;
       const scene = TALK[turn];
       const wide = W > 640;
@@ -138,8 +171,8 @@ export default function TeamTalk({ className = "" }: { className?: string }) {
         const speaks = !tickled && (scene.from === k ? clock < T.fly + 0.2 : clock > T.land && clock < T.laugh);
         const laughs = tickled || (!!scene.laugh && clock > T.laugh && clock < T.end - 0.3);
         const beat = Math.abs(Math.sin(time * 12.5 + k));
-        const wantOpen = laughs ? 0.42 + beat * 0.3 : speaks ? Math.max(0, Math.sin(time * 15 + k) * 0.5 + Math.sin(time * 9.3) * 0.45) * 0.75 : 0;
-        const wantSmile = laughs ? 1 : clock > T.land - 0.3 && scene.from !== k ? 0.45 : 0.12;
+        const wantOpen = laughs ? 0.3 + beat * 0.2 : speaks ? Math.max(0, Math.sin(time * 15 + k) * 0.5 + Math.sin(time * 9.3) * 0.45) * 0.75 : 0;
+        const wantSmile = laughs ? 1 : clock > T.land - 0.3 && scene.from !== k ? 0.58 : 0.45;
         const toward = k ? -1 : 1;
         p.open += (wantOpen - p.open) * Math.min(1, dt * 22);
         p.smile += (wantSmile - p.smile) * Math.min(1, dt * 7);
@@ -151,14 +184,15 @@ export default function TeamTalk({ className = "" }: { className?: string }) {
         const hop = laughs ? beat * 0.022 : 0;
         const breath = Math.sin(time * 1.6 + k) * 0.006;
         const [mx, my] = p.mouth;
-        const [sinY, cosY, sinP] = [Math.sin(p.yaw), Math.cos(p.yaw), Math.sin(p.pitch)];
+        const [sinY, sinP] = [Math.sin(p.yaw), Math.sin(p.pitch)];
 
         // Точка портрета → экран: голова — выпуклая, поворачивается отдельно от плеч.
+        // Сдвигаются черты лица, а контур остаётся на месте — голова не сужается.
         const place = (u: number, v: number, l: number, fade: number, i: number) => {
           const head = smooth(p.chin - 0.24, p.chin + 0.02, v);
           const z = 0.55 * Math.sqrt(Math.max(0, 1 - (u / 0.62) ** 2 - ((v - 0.12) / 0.92) ** 2)) * head;
           const roll = head * p.yaw * 0.1;
-          let x = u * (1 - head) + (u * cosY + (z - 0.18) * sinY * 0.75) * head + roll * v * 0.5;
+          let x = u + z * sinY * 0.5 + roll * v * 0.5;
           let y = v + z * sinP * 0.7 + hop * (0.3 + head) + breath;
           if (intro < 1 && i >= 0) {
             const e = smooth(0, 1, intro * 1.5 - Math.abs(p.seed[i * 3 + 2]) * 0.5);
@@ -174,7 +208,7 @@ export default function TeamTalk({ className = "" }: { className?: string }) {
           let v = p.v[i];
           let l = p.light[i];
           // Низ и края плеч растворяются.
-          const fade = smooth(-1.0, -0.72, v) * (1 - smooth(0.68, 0.84, Math.abs(u)) * smooth(-0.3, -0.5, v));
+          const fade = smooth(-1.0, -0.72, v) * (1 - smooth(0.6, 0.78, Math.abs(u)) * smooth(-0.3, -0.5, v));
           for (const [ex, ey] of p.eyes) {
             const q = ((u - ex) / 0.12) ** 2 + ((v - ey) / 0.062) ** 2;
             if (q < 1) l += ((v < ey - 0.012 && v > ey - 0.042 ? 0.12 : 0.6) - l) * lid * smooth(1, 0.6, q);
@@ -187,19 +221,18 @@ export default function TeamTalk({ className = "" }: { className?: string }) {
           v += (corner * 0.045 + cheek * 0.022) * p.smile;
           if (p.v[i] < my) {
             // У губ раскрывается только сам рот, ниже — плавно опускается вся челюсть.
-            const jaw = smooth(my, my - 0.16, p.v[i]);
-            v -= p.open * 0.13 * (lips(dx) * (1 - jaw) + near * jaw) * smooth(p.chin - 0.2, p.chin + 0.05, p.v[i]);
+            const jaw = smooth(my, my - 0.24, p.v[i]);
+            v -= p.open * 0.11 * (lips(dx) * (1 - jaw) + near * jaw) * smooth(p.chin - 0.2, p.chin + 0.05, p.v[i]);
           } else if (p.v[i] < my + 0.1) v += p.open * 0.02 * lips(dx) * smooth(my + 0.1, my, p.v[i]);
           place(u, v, l, fade, i);
         }
-        if (p.open > 0.12) {
+        if (p.open > 0.12 && intro === 1) {
           for (const [ix, iy] of inside) {
-            const gap = p.open * 0.14 * lips(ix);
+            const gap = p.open * 0.125 * lips(ix);
             place(mx + ix * 0.17 * (1 + p.smile * 0.22), my + 0.012 + (1 - ix * ix) * 0.004 + ix * ix * p.smile * 0.045 - iy * gap, iy < 0.34 && p.smile > 0.3 ? 1 : 0, Math.min(1, p.open * 3), -1);
           }
         }
       });
-      flush(fg);
 
       // Флаг: собирается у говорящего, летит дугой, рассыпается у друга.
       const f = (clock - T.fly) / (T.land - T.fly);
@@ -212,7 +245,8 @@ export default function TeamTalk({ className = "" }: { className?: string }) {
         const half = S * (wide ? 0.3 : 0.34);
         const loose = Math.max(1 - smooth(0, 0.28, f), smooth(0.84, 1, f));
         const spin = Math.cos((e - 0.5) * 2.4);
-        const byColor = new Map<string, number[]>();
+        const r = (half / 24) * (0.82 - loose * 0.35);
+        const paper = light ? "188 188 196" : "255 255 255";
         const [nx, ny] = [24, 15];
         for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
           const fx = (i / (nx - 1)) * 2 - 1;
@@ -223,23 +257,13 @@ export default function TeamTalk({ className = "" }: { className?: string }) {
           const n2 = ((h * 7.13) % 1) * 2;
           const px = x0 + (fx * spin + n1 * loose * 1.1) * half;
           const py = y0 + (fy * 0.64 + wave + n2 * loose * 0.6) * half;
-          const c = flagColor(scene.flag, fx, fy, light ? "188 188 196" : "255 255 255");
-          if (!byColor.has(c)) byColor.set(c, []);
-          byColor.get(c)!.push(px, py);
+          dot(px, py, r, 1 - loose * 0.75, flagColor(scene.flag, fx, fy, paper).split(" ").map(Number));
         }
-        const r = (half / nx) * (0.82 - loose * 0.35);
-        ctx.globalAlpha = 1 - loose * 0.75;
-        byColor.forEach((pts, c) => {
-          ctx.fillStyle = `rgb(${c})`;
-          ctx.beginPath();
-          for (let j = 0; j < pts.length; j += 2) {
-            ctx.moveTo(pts[j] + r, pts[j + 1]);
-            ctx.arc(pts[j], pts[j + 1], r, 0, 6.3);
-          }
-          ctx.fill();
-        });
-        ctx.globalAlpha = 1;
       }
+
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.bufferData(gl.ARRAY_BUFFER, dots.subarray(0, used), gl.DYNAMIC_DRAW);
+      gl.drawArrays(gl.POINTS, 0, used / 7);
     };
 
     const tick = (now: number) => {
@@ -267,11 +291,14 @@ export default function TeamTalk({ className = "" }: { className?: string }) {
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       canvas.width = Math.round(W * dpr);
       canvas.height = Math.round(H * dpr);
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.uniform2f(uniform.size, W, H);
+      gl.uniform1f(uniform.dpr, dpr);
       draw(performance.now(), still ? 1 : 0);
     };
     const theme = () => {
-      fg = getComputedStyle(canvas).getPropertyValue("--fg").trim() || fg;
-      light = parseInt(fg) < 128;
+      fg = (getComputedStyle(canvas).getPropertyValue("--fg").trim() || "255 255 255").split(/\s+/).map(Number);
+      light = fg[0] < 128;
       draw(performance.now(), 0);
     };
     const move = (e: PointerEvent) => {
