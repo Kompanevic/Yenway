@@ -1,7 +1,7 @@
 import { getListingPhoto, kindOf, type Listing, type ListingInput, type ListingKind } from "./listings-store";
 import type { ReviewPhoto } from "./reviews-store";
-import { CHANNEL_ID, CHANNEL_TOKENS, STOCK_CHANNEL_ID, ITEM_BOT, LISTING_BOT, sendPhotoResult, escapeHtml, sendTelegramMessage, sendTelegramPhoto } from "./telegram";
-import { CURRENCIES, calculatePrice, type Currency } from "./pricing";
+import { CHANNEL_ID, CHANNEL_TOKENS, STOCK_CHANNEL_ID, ITEM_BOT, LISTING_BOT, sendPhotoResult, sendRichPost, escapeHtml, sendTelegramMessage, type BotConfig, type RichBlock } from "./telegram";
+import { CURRENCIES, MANAGER_TELEGRAM, calculatePrice, type Currency } from "./pricing";
 import type { TgUser } from "./tg-auth";
 import { REGIONS, type RegionKey } from "./regions";
 import { LISTING_CATEGORIES, LISTING_CONDITIONS, MAX_LISTING_PHOTOS } from "./listing-constants";
@@ -131,39 +131,43 @@ export function parseListingEdit(body: unknown): { ok: true; value: ListingEdit 
   return { ok: true, value: out };
 }
 
-// Готовый пост для канала: каждая строка жирная со значком, без ника продавца.
-// Ссылка на страницу — кнопкой под фото, см. notifyListing.
-export function listingPost(l: ListingInput): string {
-  const desc = l.description.length > 500 ? l.description.slice(0, 500) + "…" : l.description;
-  const line = (text: string) => `<b>✦ ${text}</b>`;
-  // Цена — цитатой (в Telegram — блок с полоской слева), жирным.
-  const price = `<blockquote><b>Цена: ${l.price.toLocaleString("ru-RU")} ₽</b></blockquote>`;
-  // «Сток»: название, размеры, цена и в конце описание (ник менеджера) — всё жирным.
-  if (kindOf(l) === "stock") {
-    return [
-      line(escapeHtml(l.title)),
-      ``,
-      line(`Размеры: ${escapeHtml(l.size)}`),
-      ``,
-      ``,
-      price,
-      ...(desc ? [``, `<b>${escapeHtml(desc)}</b>`] : [])
-    ]
-      .filter((x) => x !== null)
-      .join("\n");
-  }
+const money = (n: number) => `${n.toLocaleString("ru-RU")} ₽`;
+const shortText = (l: ListingInput) => (l.description.length > 500 ? l.description.slice(0, 500) + "…" : l.description);
+
+// Свойства вещи — строки таблицы под фото.
+function postRows(l: ListingInput): [string, string][] {
   return [
-    line(escapeHtml(l.title)),
-    line(`Размер: ${escapeHtml(l.size)}`),
-    l.weightKg ? line(`Вес: ≈ ${l.weightKg} кг`) : null,
-    line(`Состояние: ${escapeHtml(l.condition)}`),
-    desc ? line(escapeHtml(desc)) : null,
+    ["Размер", l.size],
+    ...(l.condition ? [["Состояние", l.condition] as [string, string]] : []),
+    ...(l.weightKg ? [["Вес", `≈ ${l.weightKg} кг`] as [string, string]] : [])
+  ];
+}
+
+// Пост для канала (без ника продавца): название, фото, таблица, цена, описание
+// и подпись YenWay — нажатие открывает чат с нами.
+function postBlocks(l: ListingInput, gallery: RichBlock): RichBlock[] {
+  const bold = (text: string) => ({ type: "bold", text });
+  const cell = (text: unknown) => ({ text, align: "center", valign: "middle" });
+  return [
+    { type: "heading", text: l.title, size: 3 },
+    gallery,
+    { type: "table", is_bordered: true, cells: postRows(l).map(([name, value]) => [cell(name), cell(bold(value))]) },
+    { type: "blockquote", blocks: [{ type: "paragraph", text: bold(`Цена: ${money(l.price)}`) }] },
+    ...(l.description ? [{ type: "paragraph", text: shortText(l) }] : []),
+    { type: "paragraph", text: { type: "url", text: bold("YenWay"), url: `https://t.me/${MANAGER_TELEGRAM}` } }
+  ];
+}
+
+// Запасной вид — подпись к одному фото: всё жирным.
+export function listingPost(l: ListingInput): string {
+  const line = (text: string) => `<b>${escapeHtml(text)}</b>`;
+  return [
+    line(`✦ ${l.title}`),
+    ...postRows(l).map(([name, value]) => line(`✦ ${name}: ${value}`)),
     ``,
-    ``,
-    price
-  ]
-    .filter((x) => x !== null)
-    .join("\n");
+    `<blockquote>${line(`Цена: ${money(l.price)}`)}</blockquote>`,
+    ...(l.description ? [``, line(shortText(l))] : [])
+  ].join("\n");
 }
 
 // Данные «расчёта под ключ» из формы — только для сообщения админу, не хранятся.
@@ -220,25 +224,36 @@ const MINIAPP_URL = /^https:\/\/t\.me\/\w+\/\w+$/.test(envMiniApp) ? envMiniApp 
 
 // Под постом — кнопка мини-аппа сразу на страницу вещи (startapp=<раздел>_<id>,
 // разбирает TelegramMiniApp).
-function postButton(l: Listing, _origin: string) {
+function postButton(l: Listing) {
   return { text: "Приложение", url: `${MINIAPP_URL}?startapp=${kindOf(l)}_${l.id}` };
 }
 
-// Тот же пост с кнопкой — прямо в канал (при пересылке кнопка теряется).
-// Пробуем ботов по очереди; null — опубликовано, иначе ошибки для админа.
-async function sendToChannel(
-  photo: Blob,
-  caption: string,
-  button?: { text: string; url: string } | { text: string; url: string }[],
-  chatId: string = CHANNEL_ID
-): Promise<string | null> {
+// Пост с кнопкой. Если Telegram новый вид не принял, пост уходит по-старому
+// с первым фото, а причина — в fallback.
+interface PostResult {
+  error: string | null;
+  fallback?: string;
+  // Неясно, дошло ли сообщение: повторять нельзя, иначе в канале будет дубль.
+  unsure?: boolean;
+}
+
+async function sendPost(listing: Listing, photos: Blob[], bot: BotConfig): Promise<PostResult> {
+  const button = postButton(listing);
+  const failed = await sendRichPost(photos, (gallery) => postBlocks(listing, gallery), bot, button);
+  if (!failed) return { error: null };
+  if (!failed.refused) return { error: failed.error, unsure: true };
+  return { error: await sendPhotoResult(photos[0], "photo.jpg", listingPost(listing), bot, button), fallback: failed.error };
+}
+
+// Прямо в канал (при пересылке кнопка теряется): пробуем ботов по очереди.
+async function sendToChannel(listing: Listing, photos: Blob[], chatId: string): Promise<PostResult> {
   const errors: string[] = [];
   for (const token of CHANNEL_TOKENS) {
-    const err = await sendPhotoResult(photo, "photo.jpg", caption, { token, chatId }, button);
-    if (!err) return null;
-    errors.push(err);
+    const res = await sendPost(listing, photos, { token, chatId });
+    if (!res.error || res.unsure) return res;
+    errors.push(res.error);
   }
-  return Array.from(new Set(errors)).join("; ") || "нет ни одного токена бота";
+  return { error: Array.from(new Set(errors)).join("; ") || "нет ни одного токена бота" };
 }
 
 // Канал по разделу: «под заказ» — основной, «Сток» — отдельный (если задан).
@@ -246,10 +261,19 @@ function channelFor(listing: Listing): string | null {
   return kindOf(listing) === "stock" ? STOCK_CHANNEL_ID : CHANNEL_ID;
 }
 
-function postToChannel(listing: Listing, photo: Blob, origin: string): Promise<string | null> {
+// null — опубликовано, иначе текст ошибки для админа.
+async function postToChannel(listing: Listing, photos: Blob[]): Promise<string | null> {
   const chatId = channelFor(listing);
-  if (!chatId) return Promise.resolve("не задан TELEGRAM_STOCK_CHANNEL_ID");
-  return sendToChannel(photo, listingPost(listing), postButton(listing, origin), chatId);
+  if (!chatId) return "не задан TELEGRAM_STOCK_CHANNEL_ID";
+  const res = await sendToChannel(listing, photos, chatId);
+  if (!res.error && res.fallback) {
+    await sendTelegramMessage(
+      `ℹ️ Пост в канале вышел по-старому, с одним фото: карусель Telegram не принял (${escapeHtml(res.fallback)}).`,
+      kindOf(listing) === "preorder" && ITEM_BOT.token ? ITEM_BOT : LISTING_BOT,
+      true
+    );
+  }
+  return res.error;
 }
 
 // Объявление «под заказ» от продавца из мини-аппа. Цену выкупа под ключ
@@ -289,7 +313,7 @@ export async function parseSellerListing(form: FormData, user: TgUser): Promise<
 // В канал уходит только после «Опубликовать» в админке (publishSellerListing).
 export async function notifySellerListing(listing: Listing, blobs: Blob[], origin: string, calc?: PreorderCalc): Promise<void> {
   const bot = ITEM_BOT.token ? ITEM_BOT : LISTING_BOT;
-  await sendTelegramPhoto(blobs[0], "photo.jpg", listingPost(listing), bot, postButton(listing, origin));
+  await sendPost(listing, blobs, bot);
   const margin = listing.price - (listing.basePrice ?? listing.price);
   await sendTelegramMessage(
     [
@@ -305,14 +329,12 @@ export async function notifySellerListing(listing: Listing, blobs: Blob[], origi
 }
 
 
-// Пост — первое фото с кнопкой-ссылкой (у альбомов в Telegram кнопок не бывает,
-// остальные фото — на странице вещи). «Сток» — в бота объявлений, ник продавца отдельным сообщением,
+// Пост — карусель фото с кнопкой-ссылкой. «Сток» — в бота объявлений, ник продавца отдельным сообщением,
 // чтобы при пересылке в канал он туда не попал. «Под заказ» — в бота
 // карточек: пост + отдельным сообщением расчёт под ключ и ссылка на товар.
 export async function notifyListing(
   listing: Listing,
   blobs: Blob[],
-  origin: string,
   calc?: PreorderCalc
 ): Promise<boolean> {
   // «Выкупленные» — просто витрина на сайте, в боты и канал не отправляем.
@@ -321,9 +343,9 @@ export async function notifyListing(
   const bot = preorder && ITEM_BOT.token ? ITEM_BOT : LISTING_BOT;
   // В канал — свои вещи: «под заказ» в основной, «Сток» в отдельный.
   // Вещи «Сток» от пользователей уходят туда после модерации.
-  const channelError = listing.own ? await postToChannel(listing, blobs[0], origin) : null;
-  const sent = await sendTelegramPhoto(blobs[0], "photo.jpg", listingPost(listing), bot, postButton(listing, origin));
-  if (!sent) return false;
+  const channelError = listing.own ? await postToChannel(listing, blobs) : null;
+  const sent = await sendPost(listing, blobs, bot);
+  if (sent.error) return false;
   if (preorder) await sendTelegramMessage(calcMessage(listing, calc), bot, true);
   else if (listing.own && listing.sourceUrl) {
     const isLink = /^https?:\/\/\S+$/.test(listing.sourceUrl);
@@ -350,9 +372,11 @@ export async function notifyListing(
 }
 
 // Админ подтвердил вещь продавца или «Сток» от пользователя — публикуем пост в канал (один раз).
-export async function publishSellerListing(listing: Listing, origin: string): Promise<string | null> {
-  const photo = await getListingPhoto(listing.id, 0);
-  if (!photo) return "нет фото";
-  const blob = new Blob([new Uint8Array(Buffer.from(photo.data, "base64"))], { type: photo.type });
-  return postToChannel(listing, blob, origin);
+export async function publishSellerListing(listing: Listing): Promise<string | null> {
+  const photos = (await Promise.all(Array.from({ length: listing.photoCount }, (_, i) => getListingPhoto(listing.id, i)))).filter((p) => !!p);
+  if (!photos.length) return "нет фото";
+  return postToChannel(
+    listing,
+    photos.map((p) => new Blob([new Uint8Array(Buffer.from(p.data, "base64"))], { type: p.type }))
+  );
 }

@@ -96,6 +96,40 @@ export async function sendPhotoResult(
   }
 }
 
+// Пост из блоков (Bot API: sendRichMessage): фото листаются каруселью внутри одного
+// сообщения, и под ним остаётся кнопка — у обычных альбомов кнопок не бывает.
+// blocks получает готовый блок с фото и собирает вокруг него остальной пост.
+// refused: Telegram точно отказал, сообщения нет — можно отправить пост по-старому.
+export type RichBlock = { type: string } & Record<string, unknown>;
+
+export async function sendRichPost(
+  photos: Blob[],
+  blocks: (gallery: RichBlock) => RichBlock[],
+  bot: BotConfig,
+  button?: { text: string; url: string }
+): Promise<{ error: string; refused: boolean } | null> {
+  if (!bot.token || !bot.chatId) return { error: "токен или chat_id не заданы", refused: true };
+  const form = new FormData();
+  const slides: RichBlock[] = photos.slice(0, 10).map((p, i) => {
+    form.append(`p${i}`, p, `p${i}.jpg`);
+    return { type: "photo", photo: { type: "photo", media: `attach://p${i}` } };
+  });
+  form.append("chat_id", bot.chatId);
+  form.append("rich_message", JSON.stringify({ blocks: blocks(slides.length > 1 ? { type: "slideshow", blocks: slides } : slides[0]) }));
+  if (button) form.append("reply_markup", JSON.stringify({ inline_keyboard: [[button]] }));
+  try {
+    const res = await fetch(`https://api.telegram.org/bot${bot.token}/sendRichMessage`, { method: "POST", body: form });
+    if (res.ok) return null;
+    const error = String((await res.json().catch(() => null))?.description ?? `HTTP ${res.status}`);
+    console.error("Telegram sendRichMessage:", error);
+    // 5xx — неясно, ушло ли сообщение: повторять нельзя, иначе будет дубль.
+    return { error, refused: res.status < 500 };
+  } catch (e) {
+    console.error("Ошибка отправки поста в Telegram:", e);
+    return { error: "сеть недоступна", refused: false };
+  }
+}
+
 // Отдельный бот для объявлений «Сток»: присылает готовый пост для канала.
 export const LISTING_BOT: BotConfig = {
   token: process.env.LISTING_BOT_TOKEN,

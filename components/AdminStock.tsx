@@ -11,8 +11,8 @@ const btnMain = `${btn} btn-fx bg-accent text-ink font-semibold hover:bg-accent2
 const btnGhost = `${btn} border border-line hover:border-red-400 hover:text-red-400`;
 
 const HEADINGS: Record<ListingKind, { title: string; note: string }> = {
-  stock: { title: "Выложить вещь в сток", note: "Публикуется сразу: пост уходит в канал «Сток» и в бота объявлений." },
-  preorder: { title: "Выложить вещь под заказ", note: "Публикуется сразу, пост уходит в канал и в бота карточек." },
+  stock: { title: "Выложить вещь в сток", note: "Публикуется сразу: пост уходит в канал «Сток» и в бота объявлений. Несколько фото — каруселью." },
+  preorder: { title: "Выложить вещь под заказ", note: "Публикуется сразу, пост уходит в канал и в бота карточек. Несколько фото — каруселью." },
   bought: { title: "Добавить выкупленную вещь", note: "Появится в разделе «Выкупленные» на сайте. В боты и канал не отправляется." }
 };
 

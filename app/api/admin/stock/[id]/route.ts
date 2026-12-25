@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { isAuthed } from "@/lib/admin-auth";
 import { editListing, getListing, kindOf, markChannelPosted, removeListing, setListingKind, setListingStatus, setPayoutPaid } from "@/lib/listings-store";
 import { parseListingEdit, publishSellerListing } from "@/lib/listing-input";
-import { SITE_URL } from "@/lib/site";
 
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
   if (!isAuthed(req)) return NextResponse.json({ error: "Не авторизовано" }, { status: 401 });
@@ -44,7 +43,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     const listing = await setListingStatus(params.id, status);
     // Подтвердили вещь продавца или «Сток» от пользователя — теперь и в канал.
     if (status === "published" && before?.status === "pending" && (listing.sellerTgId || kindOf(listing) === "stock") && !listing.channelPosted) {
-      const channelError = await publishSellerListing(listing, SITE_URL);
+      const channelError = await publishSellerListing(listing);
       if (channelError) return NextResponse.json({ ok: true, warning: `На сайте опубликовано, в канал — нет: ${channelError}` });
       await markChannelPosted(listing.id);
     }
