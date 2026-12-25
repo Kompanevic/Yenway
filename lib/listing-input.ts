@@ -134,6 +134,9 @@ export function parseListingEdit(body: unknown): { ok: true; value: ListingEdit 
 const money = (n: number) => `${n.toLocaleString("ru-RU")} ₽`;
 const shortText = (l: ListingInput) => (l.description.length > 500 ? l.description.slice(0, 500) + "…" : l.description);
 
+// Подпись YenWay в конце поста открывает чат с нами.
+const CONTACT_URL = `https://t.me/${MANAGER_TELEGRAM}`;
+
 // Свойства вещи — строки таблицы под фото.
 function postRows(l: ListingInput): [string, string][] {
   return [
@@ -156,7 +159,7 @@ function postBlocks(l: ListingInput, gallery: RichBlock): RichBlock[] {
     { type: "table", is_bordered: true, cells: postRows(l).map(([name, value]) => [cell(name), cell(bold(value))]) },
     { type: "heading", text: money(l.price), size: 3 },
     ...(l.description ? [{ type: "paragraph", text: shortText(l) }] : []),
-    { type: "paragraph", text: { type: "url", text: bold("YenWay"), url: `https://t.me/${MANAGER_TELEGRAM}` } }
+    { type: "paragraph", text: { type: "url", text: bold("YenWay"), url: CONTACT_URL } }
   ];
 }
 
@@ -168,7 +171,9 @@ export function listingPost(l: ListingInput): string {
     ...postRows(l).map(([name, value]) => line(`${name}: ${value}`)),
     ``,
     line(`Цена: ${money(l.price)}`),
-    ...(l.description ? [``, line(shortText(l))] : [])
+    ...(l.description ? [``, line(shortText(l))] : []),
+    ``,
+    `<a href="${CONTACT_URL}"><b>YenWay</b></a>`
   ].join("\n");
 }
 
