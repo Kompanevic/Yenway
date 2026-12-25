@@ -16,8 +16,13 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
       return NextResponse.json({ error: e instanceof Error ? e.message : "Ошибка" }, { status: 400 });
     }
   }
-  // По ключу можно только править поля; выплаты и модерация — из самой админки.
-  if (!isAuthed(req)) return NextResponse.json({ error: "Не авторизовано" }, { status: 401 });
+  // По ключу можно править поля и отмечать выкупленными свои вещи «под заказ».
+  // Вещи продавцов (перенос начисляет выплату), выплаты и модерация — из самой админки.
+  if (!isAuthed(req)) {
+    const target = body?.kind === "bought" && body?.payout === undefined ? await getListing(params.id).catch(() => null) : null;
+    const allowed = !!target && kindOf(target) === "preorder" && target.status === "published" && !target.sellerTgId;
+    if (!allowed) return NextResponse.json({ error: "Не авторизовано" }, { status: 401 });
+  }
   // Продавцу выплатили заработок
   if (body?.payout === "paid") {
     try {
