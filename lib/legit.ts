@@ -1,5 +1,5 @@
 // Общие константы легит-чека (можно импортировать и на клиенте).
-export const LEGIT_FEE_RUB = 100;
+export const LEGIT_FEE_RUB = 99;
 export const LEGIT_MIN_PHOTOS = 7;
 export const LEGIT_MAX_PHOTOS = 12;
 export const VERDICT_MAX_PHOTOS = 6;
