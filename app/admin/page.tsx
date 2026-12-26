@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { downscaleImage } from "@/lib/image";
 import ItemCardTool from "@/components/ItemCardTool";
+import AdminAuctions from "@/components/AdminAuctions";
 import AdminLegit from "@/components/AdminLegit";
 import AdminRequests from "@/components/AdminRequests";
 import AdminStock from "@/components/AdminStock";
@@ -41,7 +42,7 @@ export default function AdminPage() {
   const [newPhoto, setNewPhoto] = useState<File | null>(null);
   const [publishError, setPublishError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [tab, setTab] = useState<"requests" | "mercari" | "cards" | "stock" | "preorder" | "bought" | "legit" | "reviews">("requests");
+  const [tab, setTab] = useState<"requests" | "mercari" | "cards" | "stock" | "preorder" | "auctions" | "bought" | "legit" | "reviews">("requests");
 
   async function load() {
     setLoading(true);
@@ -182,6 +183,7 @@ export default function AdminPage() {
             ["cards", "Карточки"],
             ["stock", "Сток"],
             ["preorder", "Под заказ"],
+            ["auctions", "Аукционы"],
             ["bought", "Выкупленные"],
             ["legit", "Легит-чек"],
             ["reviews", "Отзывы"]
@@ -204,6 +206,7 @@ export default function AdminPage() {
       {tab === "cards" && <ItemCardTool />}
       {tab === "stock" && <AdminStock key="stock" kind="stock" />}
       {tab === "preorder" && <AdminStock key="preorder" kind="preorder" />}
+      {tab === "auctions" && <AdminAuctions />}
       {tab === "bought" && <AdminStock key="bought" kind="bought" />}
       {tab === "legit" && <AdminLegit />}
       {tab === "reviews" && (

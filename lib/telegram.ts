@@ -139,10 +139,13 @@ export const LISTING_BOT: BotConfig = {
 // Канал для вещей «под заказ» (по умолчанию @yenwayjapan). Публикует любой
 // из ботов, который назначен администратором канала с правом публикации.
 // Канал можно указать ником (@name), ссылкой (https://t.me/name) или числовым id (-100…).
-function channelChat(raw: string | undefined): string | null {
+// Подходит и ссылка на любой пост: t.me/name/12, у закрытых каналов — t.me/c/123/45.
+export function channelChat(raw: string | undefined): string | null {
   const v = raw?.trim();
   if (!v) return null;
-  const link = v.match(/^(?:https?:\/\/)?(?:t\.me|telegram\.me)\/([A-Za-z0-9_]{4,})\/?$/i);
+  const closed = v.match(/^(?:https?:\/\/)?(?:t\.me|telegram\.me)\/c\/(\d+)(?:\/|$)/i);
+  if (closed) return `-100${closed[1]}`;
+  const link = v.match(/^(?:https?:\/\/)?(?:t\.me|telegram\.me)\/([A-Za-z0-9_]{4,})(?:\/\d*)?$/i);
   if (link) return `@${link[1]}`;
   return /^-?\d+$/.test(v) || v.startsWith("@") ? v : `@${v}`;
 }
